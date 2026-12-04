@@ -1,0 +1,36 @@
+# 统一换行：仓库里一律 LF，Windows 检出时按需转换
+* text=auto eol=lf
+
+# 这些文件必须是 LF，否则在 Linux/macOS 上跑不起来
+*.kt   text eol=lf
+*.kts  text eol=lf
+*.xml  text eol=lf
+*.md   text eol=lf
+*.pro  text eol=lf
+*.keep text eol=lf
+gradlew     text eol=lf
+*.sh        text eol=lf
+
+# Windows 脚本保持 CRLF
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# 二进制：不要做任何转换，不要让 Git 试图 diff
+*.jar   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.gif   binary
+*.ttf   binary
+*.otf   binary
+*.mp4   binary
+*.apk   binary
+*.aab   binary
+
+# GitHub 语言统计：文档不计入代码量
+docs/**       linguist-documentation
+*.md          linguist-documentation
+gradlew       linguist-vendored
+gradlew.bat   linguist-vendored
+gradle/wrapper/** linguist-vendored

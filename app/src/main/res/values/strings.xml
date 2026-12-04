@@ -1,0 +1,344 @@
+<resources>
+    <string name="app_name">电动仪表</string>
+
+    <!-- 控制台 -->
+    <string name="console_title">投屏控制台</string>
+    <string name="console_sub">手机随时可以切走，仪表那边自己跑</string>
+
+    <!-- 仪表模拟 -->
+    <string name="preview_title">仪表模拟</string>
+    <string name="preview_hint">双击全屏预览</string>
+    <string name="preview_hint_operate">双击全屏操作</string>
+    <string name="preview_full_hint">点一下退出全屏</string>
+    <string name="preview_full_hint_touch">长按退出 · 上下滑翻卡片 · 左右滑切歌 / 翻消息 · 双击播放暂停</string>
+
+    <!-- 投屏按钮 -->
+    <string name="cast_start">开始投屏</string>
+    <string name="cast_stop">结束投屏</string>
+    <string name="cast_state_idle">未投屏 · 点一下把仪表画面推过去</string>
+    <string name="cast_state_connecting">正在连接 %1$s…</string>
+    <string name="cast_state_sending">已发送，仪表还没回应</string>
+    <string name="cast_state_live">投屏中 · %1$d kbps</string>
+    <string name="cast_state_off">已结束投屏</string>
+    <string name="cast_need_config">先填仪表地址</string>
+    <string name="cast_need_permission">需要通知权限才能在后台保持投屏</string>
+
+    <!-- 链路断开：没人点结束，服务自己收尾 -->
+    <string name="cast_lost_group">仪表连接已断开，已自动结束投屏</string>
+    <string name="cast_lost_wifi">Wi-Fi 已断开，已自动结束投屏</string>
+    <string name="cast_lost_silent">仪表 %1$d 秒没有回应，已自动结束投屏</string>
+
+    <!-- 连接仪表 -->
+    <string name="cast_p2p_title">连接仪表</string>
+    <string name="cast_p2p_desc">扫描附近开着投屏的仪表，加入它建的 Wi-Fi Direct 组，组主地址会自动填到下面。也可以手动指定设备名和 MAC。</string>
+    <string name="cast_p2p_idle">未连接</string>
+    <string name="cast_p2p_scan">扫描 P2P</string>
+    <string name="cast_p2p_reconnect">重连上次</string>
+    <string name="cast_p2p_disconnect">断开</string>
+    <string name="cast_p2p_manual">手动指定仪表</string>
+    <string name="cast_p2p_empty">还没有扫描结果。先在仪表上开启投屏，再点「扫描 P2P」。</string>
+    <string name="cast_p2p_found">发现 %1$d 个设备，点一下连接</string>
+    <string name="cast_p2p_found_zero">扫描完成，附近没有设备</string>
+    <string name="cast_p2p_last_none">上次连接 · 无记录</string>
+    <string name="cast_p2p_last">上次连接 · %1$s（%2$s）</string>
+    <string name="cast_p2p_last_noname">上次连接 · %1$s</string>
+    <string name="cast_p2p_joined">已连接，仪表地址 %1$s</string>
+    <string name="cast_p2p_perm">需要「附近的设备」权限才能扫描 Wi-Fi Direct</string>
+    <string name="cast_p2p_need_location">Android 12 及以下扫描 P2P 需要先打开系统定位开关</string>
+    <string name="cast_p2p_no_last">还没有连接记录，先扫描或手动指定</string>
+    <string name="cast_p2p_manual_title">指定仪表</string>
+    <string name="cast_p2p_manual_name">完整设备名称</string>
+    <string name="cast_p2p_manual_mac">完整 MAC</string>
+    <string name="cast_p2p_manual_note">MAC 优先；仪表换了 P2P 地址时，会再按设备名认领一次。同名设备有多台时不会猜。</string>
+    <string name="cast_p2p_manual_mac_need">MAC 不能为空</string>
+    <string name="cast_p2p_manual_mac_bad">MAC 格式应为 f4:1a:49:4a:87:82</string>
+    <string name="cast_p2p_cancel">取消</string>
+    <string name="cast_p2p_connect">连接</string>
+    <!-- 邀请过程（说法对齐系统「WLAN 直连」页面） -->
+    <string name="cast_p2p_inviting">正在邀请 %1$s…</string>
+    <string name="cast_p2p_resolving">正在查找 %1$s…</string>
+    <string name="cast_p2p_readdressed">设备地址已更新，正在连接…</string>
+    <string name="cast_p2p_invited">已邀请 · 等仪表接受…</string>
+    <string name="cast_p2p_invite_sent">已发出邀请 · 等仪表响应…</string>
+    <string name="cast_p2p_invite_timeout">等待超时：仪表没接受邀请，确认仪表上投屏已开启，再点「重连上次」</string>
+    <string name="cast_p2p_not_found">附近没找到「%1$s」。先确认仪表已开投屏，再点「扫描 P2P」；地址可能变了，重新选一次设备</string>
+    <string name="cast_p2p_not_found_mac">附近没找到 MAC 为 %1$s 的仪表。先点「扫描 P2P」，确认它在列表里再连接</string>
+    <string name="cast_p2p_submit_failed">找到仪表了，但邀请发不出去。先在系统「WLAN 直连」里连一次，再回来重试</string>
+    <string name="cast_p2p_submit_failed_reason">邀请提交失败：%1$s</string>
+    <string name="cast_p2p_inviting_busy">上一次邀请还在进行，等它出结果</string>
+    <string name="cast_p2p_busy_retry">系统忙，马上重试…</string>
+    <string name="cast_p2p_recheck">重新确认仪表在附近…</string>
+    <string name="cast_p2p_retry">再试一次…</string>
+    <string name="cast_p2p_dropped">连接已断开</string>
+    <string name="cast_p2p_became_go">本机成了组主，仪表没接：在仪表上重开投屏再试</string>
+    <string name="cast_p2p_wifi_off">Wi-Fi 已关闭，Wi-Fi Direct 通道断开</string>
+    <string name="cast_p2p_unsupported">这台手机不支持 Wi-Fi Direct</string>
+    <string name="cast_p2p_row_invited">已邀请</string>
+    <string name="cast_p2p_row_connected">已连接</string>
+    <string name="cast_p2p_already_connected">这台就是当前连接的仪表</string>
+    <string name="cast_p2p_auto_connecting">自动连接上次的仪表…</string>
+
+    <!-- 更多 -->
+    <string name="more_title">更多</string>
+    <string name="more_sub">不常改的设置放这里，改完返回控制台即可。</string>
+    <string name="more_back">返回</string>
+    <string name="more_entries">测速 · 限速 · 信息数据 · 仪表地址 · 画面与传输</string>
+    <string name="more_entries_ebike">测速 · 信息数据 · 仪表地址 · 画面与传输</string>
+
+    <!-- 仪表地址 -->
+    <string name="cast_host_title">仪表地址</string>
+    <string name="cast_host_desc">P2P 连上后这里会自动填好；走同一个局域网时点「自动检测」取网关，也可以手动填。</string>
+    <string name="cast_host_hint">192.168.49.1</string>
+    <string name="cast_detect">自动检测</string>
+    <string name="cast_probe">测试连接</string>
+    <string name="cast_probe_idle">点「自动检测」取网关地址，或手动填写仪表 IP</string>
+    <string name="cast_probe_no_wifi">没找到 Wi-Fi 网关：先在系统设置里连上和仪表同一个网络</string>
+    <string name="cast_probe_detected">检测到 %1$s（本机 %2$s）</string>
+    <string name="cast_probe_need_host">先填仪表地址</string>
+    <string name="cast_probe_running">正在检测…</string>
+    <string name="cast_probe_ok">%1$s 有回应，可以投屏了</string>
+    <string name="cast_probe_fail">%1$s 没有回应，检查仪表投屏开关和 Wi-Fi 连接</string>
+
+    <!-- 画面与传输 -->
+    <string name="cast_quality_title">画面与传输</string>
+    <string name="cast_quality_desc">请根据自己车辆仪表的配置选择。</string>
+    <string name="cast_resolution_label">分辨率</string>
+    <string name="cast_fps_label">帧率</string>
+    <string name="cast_fps_option">%1$d fps</string>
+    <string name="cast_bitrate_label">码流</string>
+    <string name="cast_bitrate_desc">标准档画面更细腻；低延迟档编码更快、缓冲更浅，代价是渐变背景会有轻微色带。</string>
+    <string name="cast_quality_apply_hint">分辨率、帧率、码流改完都要重新开始一次投屏才生效；分辨率还会影响手机预览的比例。</string>
+    <string name="cast_auto">打开 App 自动投屏</string>
+    <string name="cast_auto_desc">上车即用：打开控制台先自动连上次的仪表，连上之后再开始推送。</string>
+
+    <!-- 测速 -->
+    <string name="more_fusion_title">测速</string>
+    <string name="more_fusion_label">融合测速</string>
+    <string name="more_fusion_desc">打开后如果数字更抖、或者刹车时先掉到 0 再弹回来，关掉即可。</string>
+
+    <!-- 背景图片 -->
+    <string name="st_bg_title">背景图片</string>
+    <string name="st_bg_desc">从相册选一张图作为仪表背景。背景与数据之间叠一层黑色遮罩，不透明度越高，数字越清晰。</string>
+    <string name="st_bg_pick">选择图片</string>
+    <string name="st_bg_remove">移除</string>
+    <string name="st_bg_none">未设置背景</string>
+    <string name="st_overlay_label">遮罩不透明度</string>
+    <string name="st_importing">正在处理图片…</string>
+    <string name="st_import_failed">图片读取失败，换一张试试</string>
+
+    <!-- 信息展示 -->
+    <string name="info_title">信息展示</string>
+    <string name="info_clock">时间</string>
+    <string name="info_clock_desc">打开后仪表左上角显示当前时间。</string>
+    <string name="info_battery">电量</string>
+    <string name="info_battery_desc">打开后仪表底部出现电量显示条。</string>
+
+    <!-- 多功能卡片 -->
+    <string name="info_cards">多功能卡片</string>
+    <string name="info_cards_config">详细配置</string>
+    <string name="info_cards_desc">打开后表盘左边出现多功能卡片。</string>
+    <string name="info_cards_empty">还没有添加任何功能，去「详细配置」里加一张。</string>
+
+    <string name="cards_title">多功能卡片</string>
+    <string name="cards_back">返回</string>
+    <string name="cards_access_title">读取设备通知</string>
+    <string name="cards_access_ok">已授予，能读到正在播放的音乐和微信消息。</string>
+    <string name="cards_access_denied">未授予。音乐卡读不到播放状态，消息卡也收不到微信。</string>
+    <string name="cards_access_open">去授权</string>
+    <string name="cards_added">已添加功能</string>
+    <string name="cards_added_desc">按这里的顺序上下翻。用 ▲ ▼ 调整先后，点「移除」放回下面。</string>
+    <string name="cards_pending">未添加功能</string>
+    <string name="cards_pending_desc">点「添加」放到上面，马上出现在卡片区。</string>
+    <string name="cards_move_up">上移</string>
+    <string name="cards_move_down">下移</string>
+    <string name="cards_remove">移除</string>
+    <string name="cards_add">添加</string>
+    <string name="cards_detail">详细</string>
+    <string name="cards_none_added">还没有添加功能，从下面选一个。</string>
+    <string name="cards_none_pending">所有功能都已经添加了。</string>
+
+    <!-- 通知监听的真实连接状态：授权 ≠ 已连上，后者才决定收不收得到消息 -->
+    <string name="cards_listen_wait">消息监听 · 正在连接…</string>
+    <string name="cards_listen_ok">消息监听 · 已连接</string>
+    <string name="cards_listen_dead">消息监听 · 未连接，点这里重连</string>
+    <string name="cards_listen_stuck">消息监听 · 还没连上。重开一次 App；仍然不行就到系统设置里允许本应用「自启动」。</string>
+    <string name="cards_listen_none">还没有「读取设备通知」权限，先点上面的「去授权」。</string>
+
+    <!-- 触摸控制 -->
+    <string name="touch_title">触摸控制</string>
+    <string name="touch_on_title">触摸控制</string>
+    <string name="touch_on_desc">全屏预览时，可通过触摸操作，支持上下滑动、左右滑动，双击执行操作，长按退出预览。</string>
+    <string name="touch_sleep_title">省电锁屏下触摸</string>
+    <string name="touch_sleep_desc">省电锁屏下，通过上下左右滑动控制仪表，双击执行操作，长按退出省电锁屏。</string>
+
+    <string name="card_music">音乐播放</string>
+    <string name="card_music_desc">读系统正在播放的音乐，显示封面、歌名、歌手和进度。</string>
+    <string name="card_message">消息通知</string>
+    <string name="card_message_desc">读微信消息，一条一张卡，可左右翻历史。</string>
+
+    <string name="msg_title">消息通知</string>
+    <string name="msg_back">返回</string>
+    <string name="msg_apps_title">读取的应用</string>
+    <string name="msg_pin_title">来消息时置顶卡片</string>
+    <string name="msg_pin_desc">打开后，新消息一到就把卡片切到「消息通知」并回到最新一条；关掉则只悄悄堆在卡片里。</string>
+    <string name="msg_keys_desc">消息卡上：左滑看更新的一条，右滑看更早的一条，双击删掉当前这条。消息只存在内存里，关掉 App 就清空。</string>
+    <string name="msg_no_access">还没有「读取设备通知」权限，收不到微信消息。</string>
+    <string name="info_clock_offset_title">时间位置</string>
+    <string name="info_clock_offset_desc">以画面左上角为基准，按画面宽 / 高的百分比偏移。拖动时上面的模拟窗会跟着动，调好直接看效果。</string>
+    <string name="info_clock_offset_x">右移</string>
+    <string name="info_clock_offset_y">下移</string>
+    <string name="info_clock_offset_value">%1$d%%</string>
+    <string name="info_clock_offset_note">「时间」开关没打开时，仪表上不会显示时间。</string>
+    <string name="info_clock_offset_reset">重置</string>
+    <string name="info_clock_offset_done">完成</string>
+
+    <!-- 小哈电池 -->
+    <string name="st_battery_title">电池</string>
+    <string name="st_battery_desc">绑定后仪表显示这块电池的实时电量。小哈走广播直读（不建立连接，锁屏后每 20 秒开一次短扫描）；嘉佰达 / 极空 / 蚂蚁 / 达锂 / 彦阳要连上去定时读，投屏在后台跑的时候也保持连接。偶尔漏掉一两包时沿用最后一次读数，不会掉成 0。</string>
+    <string name="st_battery_unbound">未绑定电池</string>
+    <string name="st_battery_bound">已绑定 %1$s</string>
+    <string name="st_battery_live">当前 %1$d%%</string>
+    <string name="st_battery_lost">当前无信号</string>
+    <string name="st_battery_lost_held">当前无信号 · 最后 %1$d%%</string>
+    <string name="st_battery_age_now">刚刚</string>
+    <string name="st_battery_age_sec">%1$d 秒前</string>
+    <string name="st_battery_age_min">%1$d 分钟前</string>
+    <string name="st_battery_pick">匹配电池</string>
+    <string name="st_battery_unbind">解除绑定</string>
+
+    <!-- 小计里程 -->
+    <string name="st_trip_title">小计里程</string>
+    <string name="st_trip_desc">投屏成功后开始累计，断开投屏就暂停。剩余里程 = 已行驶里程 ÷ 已耗电量 × 当前电量；掉电不足 3% 时先不给估算。</string>
+    <string name="st_trip_clear">清除</string>
+    <string name="st_trip_range">预估剩余 %1$s km</string>
+    <string name="st_trip_no_range">预估剩余 --</string>
+    <string name="st_trip_info">已耗电 %1$d%%，平均 1%% 电量跑 %2$s km</string>
+    <string name="st_trip_info_empty">还没有足够数据，多骑一段再看</string>
+    <string name="st_cleared">小计里程已清除</string>
+
+    <!-- 限速 -->
+    <string name="st_limit_title">限速</string>
+    <string name="st_limit_desc">仪表圈在限速处留了一段冗余，黄线标出限速位置。实际车速超过限速时，数字和圆弧变成琥珀色。</string>
+    <string name="st_limit_value">最高 %1$d km/h</string>
+    <string name="st_limit_hold_title">超速卡住</string>
+    <string name="st_limit_hold_desc">打开后，数字和圆弧停在限速值上不再上涨，用琥珀色提示已超速；关闭后，超速时数字和圆弧继续上涨，同样变琥珀色。</string>
+    <string name="gauge_badge_limit">限速 %1$d</string>
+    <string name="gauge_badge_over">已超速</string>
+
+    <!-- 信息数据 -->
+    <string name="data_title">信息数据</string>
+    <string name="data_sat">卫星</string>
+    <string name="data_net">传输</string>
+    <string name="data_sat_value">%1$d 颗</string>
+    <string name="data_sat_none">--</string>
+    <string name="data_net_idle">未投屏</string>
+    <string name="data_net_value">%1$d kbps · %2$.0f fps</string>
+
+    <!-- 卫星状态 -->
+    <string name="sat_fixed">已定位</string>
+    <string name="sat_searching">搜星中…</string>
+    <string name="sat_gps_off">定位未开启</string>
+    <string name="sat_no_gnss">这台手机没有定位模块</string>
+    <string name="sat_need_permission">需要定位权限</string>
+
+    <!-- 电量 / 里程（仪表快照用） -->
+    <string name="range_caption">剩余里程</string>
+    <string name="range_unit">km</string>
+    <string name="soc_caption">剩余电量</string>
+    <string name="soc_value">%1$d%%</string>
+    <string name="trip_value">小计 %1$s km</string>
+    <string name="battery_none">未绑定电池</string>
+    <string name="battery_bound">电池 %1$s</string>
+    <string name="battery_lost">电池 %1$s · 无信号</string>
+
+    <!-- 电池列表 -->
+    <string name="pk_title">选择电池</string>
+    <string name="pk_close">关闭</string>
+    <string name="pk_rescan">重新扫描</string>
+    <string name="pk_rescanning">已重新开始扫描…</string>
+    <string name="pk_scanning">正在搜索附近的小哈电池…</string>
+    <string name="pk_found">附近发现 %1$d 块电池，点一下完成绑定</string>
+    <string name="pk_empty">还没有扫到电池，靠近电池后再等等</string>
+    <string name="pk_empty_hint">把手机放到电池旁边\n电量会随广播立刻出现在这里</string>
+    <string name="pk_bound">已绑定</string>
+    <string name="pk_bind">绑定</string>
+    <string name="pk_permission">需要蓝牙权限才能搜索电池</string>
+    <string name="pk_search_hint">输入序列号筛选（支持开头几位）</string>
+    <string name="pk_empty_filtered">没有匹配这个序列号的电池</string>
+    <string name="pk_found_filtered">%1$d / %2$d 块电池匹配</string>
+
+    <!-- 选择电池：连接型保护板（先选品牌再筛名字） -->
+    <string name="pk_scanning_brand">正在搜索附近的%1$s 保护板…</string>
+    <string name="pk_empty_brand">还没有扫到%1$s 保护板，把手机靠近电池再等等</string>
+    <string name="pk_empty_hint_brand">把手机放到电池旁边\n品牌选对了，对应的板子才会出现在这里</string>
+    <string name="pk_found_brand">附近发现 %1$d 个%2$s 保护板，点一下建立连接</string>
+
+    <!-- 省电锁屏 -->
+    <string name="sleep_button">省电锁屏</string>
+    <string name="sleep_hint">长按退出 · 单击临时提亮</string>
+    <string name="sleep_hint_touch">长按退出 · 单击临时提亮 · 上/下滑翻卡片 · 左右滑切歌 / 翻消息 · 双击播放暂停</string>
+
+    <!-- 锁屏续投提示 -->
+    <string name="power_title">让投屏在锁屏后继续</string>
+    <string name="power_msg">系统熄屏后会冻结后台应用，投屏会停在最后一帧。把「电动仪表」的电池策略设为「不限制 / 无限制」就能一直投。\n\n不同机型路径略有差异：设置 → 应用管理 → 电动仪表 → 省电策略 → 无限制。</string>
+    <string name="power_open">去设置</string>
+    <string name="power_skip">以后再说</string>
+
+    <!-- 后台投屏通知 -->
+    <string name="notify_channel">仪表投屏</string>
+    <string name="notify_channel_desc">投屏在后台运行时显示的通知</string>
+    <string name="notify_title">正在投屏到仪表</string>
+    <string name="notify_text">%1$s · %2$d kbps</string>
+    <string name="notify_text_idle">正在连接 %1$s…</string>
+    <string name="notify_stop">停止</string>
+
+    <!-- 触摸手势教学页（横屏）：打开「触摸控制」后弹一次 -->
+    <string name="touch_learn_title">触摸控制</string>
+    <string name="touch_learn_sub">全屏预览 / 全屏操作页上，整块屏就是遥控器</string>
+    <string name="gesture_up">上滑</string>
+    <string name="gesture_up_desc">上一个卡片</string>
+    <string name="gesture_down">下滑</string>
+    <string name="gesture_down_desc">下一个卡片</string>
+    <string name="gesture_left">左滑</string>
+    <string name="gesture_left_desc">下一首 / 下一条消息</string>
+    <string name="gesture_right">右滑</string>
+    <string name="gesture_right_desc">上一首 / 上一条消息</string>
+    <string name="gesture_double">双击</string>
+    <string name="gesture_double_desc">播放暂停 · 删消息</string>
+    <string name="gesture_long">长按</string>
+    <string name="gesture_long_desc">退出全屏预览</string>
+    <string name="learn_ok">我知道了</string>
+
+    <!-- 省电锁屏下触摸的教学页（竖屏） -->
+    <string name="sleep_learn_title">省电锁屏</string>
+    <string name="gesture_single">单击</string>
+    <string name="sleep_learn_tap_desc">临时提亮，看清一眼</string>
+    <string name="sleep_gesture_double_desc">播放暂停 · 删消息</string>
+    <string name="sleep_gesture_long_desc">退出省电锁屏</string>
+
+    <!-- 用户须知（首次启动的同意门；正文在 assets/notice.md） -->
+    <string name="notice_title">用户须知</string>
+    <string name="notice_agree">同意并继续</string>
+    <string name="notice_deny">不同意，退出</string>
+    <string name="notice_hint_locked">请滑到最底部，再点「同意并继续」</string>
+    <string name="notice_hint_ready">已读到底部，可以同意了</string>
+
+    <!-- 关于软件 -->
+    <string name="about_title">关于软件</string>
+    <string name="about_avatar_desc">作者头像</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_author">作者主页</string>
+    <string name="about_author_sub">作者的 B 站空间</string>
+    <string name="about_update">获取新版</string>
+    <string name="about_update_sub">到 GitHub 下载最新安装包</string>
+    <string name="about_feedback">问题反馈</string>
+    <string name="about_feedback_sub">提交问题或建议（GitHub Issues）</string>
+    <string name="about_donate">充电</string>
+    <string name="about_donate_sub">给作者充个电</string>
+    <string name="about_notice">使用须知</string>
+    <string name="about_notice_sub">安全警告、免责声明与隐私政策</string>
+    <string name="about_footer">本软件为个人作品，与任何车辆厂商、仪表厂商均无隶属或授权关系。数据仅供参考，请以原车仪表为准。</string>
+    <string name="about_no_browser">没有找到可用的浏览器</string>
+    <string name="about_entries">版本 %1$s · 使用须知 · 问题反馈</string>
+    <string name="about_entries_plain">使用须知 · 问题反馈</string>
+</resources>

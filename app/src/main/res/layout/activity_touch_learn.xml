@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  触摸控制的手势教学页（横屏）。
+
+  底图不是一张预先做好的截图，而是启动时用 DashboardFrame 现画的一张仪表帧
+  （跟投出去的画面同一套绘制代码），所以用户换过背景图、改过卡片顺序之后，
+  这里看到的仍然是他自己的仪表。
+
+  叠字的位置是刻意排的：**说明只在底部一条**，中间那块表盘留出来。
+  早先试过把六个图标铺满全屏，结果正好压在速度和里程上，一眼看过去全是字。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black">
+
+    <ImageView
+        android:id="@+id/ivLearnBg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter" />
+
+    <!-- 整体压暗一档：底图只是「背景」，不能让它的文字跟说明抢注意力 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#8C000000" />
+
+    <!-- 底部再压一道渐变：说明条压在电量条上，没有这层字会跟底下的数字糊在一起 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="240dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_learn_fade" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="14dp">
+
+        <TextView
+            android:id="@+id/tvLearnTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/touch_learn_title"
+            android:textColor="@color/white"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/tvLearnSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/touch_learn_sub"
+            android:textColor="#99FFFFFF"
+            android:textSize="12sp" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- 一行六个，由代码按同一份清单生成；改手势只改 TouchLearnActivity 里那张表 -->
+        <LinearLayout
+            android:id="@+id/boxLearnRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal" />
+
+        <TextView
+            android:id="@+id/btnLearnOk"
+            android:layout_width="240dp"
+            android:layout_height="46dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_button_dark"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/learn_ok"
+            android:textColor="@color/white"
+            android:textSize="15sp" />
+    </LinearLayout>
+</FrameLayout>

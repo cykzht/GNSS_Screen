@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 极简齿轮：圆环 + 四个齿。比 Material 官方图标更容易在 44dp 里保持清晰 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,3.2A8.8,8.8 0,1 1,11.99,3.2Z M12,7.4A4.6,4.6 0,1 0,12.01,7.4Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.9,0.6h2.2v3.4h-2.2zM10.9,20.0h2.2v3.4h-2.2zM0.6,10.9h3.4v2.2h-3.4zM20.0,10.9h3.4v2.2h-3.4z" />
+</vector>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 控制台（手机）用浅色：白底 + 淡灰卡片 + 墨绿点缀 -->
+    <color name="bg">#FFF3F5F4</color>
+    <color name="card">#FFFFFFFF</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="stroke">#FFE3E8E5</color>
+
+    <color name="accent">#FF0FA968</color>
+    <color name="accent_dim">#FF0B7A4B</color>
+    <color name="accent_soft">#1A0FA968</color>
+    <color name="warn">#FFB26A00</color>
+    <color name="danger">#FFD93B3B</color>
+
+    <color name="text_primary">#FF121614</color>
+    <color name="text_secondary">#FF5A625E</color>
+    <color name="text_tertiary">#FF8C9491</color>
+
+    <!-- 大按钮：未投屏是近黑，投屏中是红色 -->
+    <color name="cast_idle">#FF16181A</color>
+    <color name="cast_live">#FFD93B3B</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

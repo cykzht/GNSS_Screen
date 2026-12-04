@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 定位：卫星测速 + 星况（后台投屏也要持续拿速度） -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- 蓝牙：连接电池，获取电量数据 -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- 投屏：读取 Wi-Fi 网关地址 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!-- Wi-Fi Direct：扫描仪表建的 P2P 组并加入 -->
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+
+    <!-- 后台投屏：前台服务 + 锁屏不休眠 + 通知 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 锁屏续投：部分 ROM（MIUI/HyperOS 等）熄屏会冻结应用，需要用户授予"不优化电池" -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Android 11+ 的包可见性：要读微信的图标和应用名 -->
+    <queries>
+        <package android:name="com.tencent.mm" />
+        <!-- 疑难解答里要一键跳九号出行，不声明包名 getLaunchIntentForPackage 永远返回 null -->
+        <package android:name="cn.ninebot.ninebot" />
+        <!-- 疑难解答的「打开音乐 APP」要按动作查候选应用，不声明就查不到任何播放器 -->
+        <intent>
+            <action android:name="android.intent.action.MUSIC_PLAYER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_MUSIC" />
+        </intent>
+    </queries>
+
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.wifi.direct"
+        android:required="false" />
+
+    <application
+        android:name=".App"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.GnssScreen">
+
+        <!-- 控制台：竖屏，带系统栏 -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 全屏预览：进来自动转横屏，点一下退出 -->
+        <activity
+            android:name=".PreviewFullActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.GnssScreen.Preview" />
+
+        <activity
+            android:name=".BatteryPickerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- 更多：限速、信息数据、仪表地址、画面与传输 -->
+        <activity
+            android:name=".MoreActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 用户须知：首次启动的同意门；也可从「关于软件 → 使用须知」只读进入 -->
+        <activity
+            android:name=".notice.NoticeActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- 关于软件：头像、版本、外链入口 -->
+        <activity
+            android:name=".AboutActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- 省电锁屏：投屏跑起来后把手机变成一块只显示时间的暗屏 -->
+        <activity
+            android:name=".PowerSaveActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.GnssScreen.Preview" />
+
+        <!-- 详细配置：多功能卡片加哪些、什么顺序 -->
+        <activity
+            android:name=".CardConfigActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- 触摸控制教学页：横屏，底图是启动时现画的仪表帧 -->
+        <activity
+            android:name=".TouchLearnActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.GnssScreen.Preview" />
+
+        <!-- 省电锁屏触摸教学页：竖屏，长相照着省电锁屏来（但亮度不压暗） -->
+        <activity
+            android:name=".SleepLearnActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.GnssScreen.Preview" />
+
+        <!-- 消息通知的详细设置：读哪些应用、来消息是否置顶 -->
+        <activity
+            android:name=".MessageConfigActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!--
+            通知监听：抓微信消息进卡片；同时为 MediaSessionManager 提供「通知使用权」资格，
+            否则读不到别的 App 在放什么歌。
+        -->
+        <service
+            android:name=".notify.CardNotifyService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- 投屏跑在这里，所以切后台、锁屏都不会断 -->
+        <service
+            android:name=".CastService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|location"
+            android:stopWithTask="false"
+            tools:targetApi="34" />
+
+        <!--
+            调试口：桌面空跑投屏 / 把编码码流落盘，只在 debug 包里生效。
+            用法见 DebugReceiver 的注释。
+        -->
+        <receiver
+            android:name=".DebugReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="gnssscreen.DEBUG_CAST" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

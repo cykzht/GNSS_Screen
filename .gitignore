@@ -1,0 +1,70 @@
+# ============================================================
+#  电动仪表 · Git 忽略规则
+#  原则：只提交「人写的文件」；构建产物、本机配置、签名密钥一律不进仓库。
+# ============================================================
+
+# ---------- 构建产物 ----------
+build/
+*/build/
+.gradle/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+output.json
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+lint-results*
+release/
+
+# ---------- 本机配置（含 SDK 绝对路径，绝对不能提交）----------
+local.properties
+
+# ---------- 签名与密钥（泄露等于把发布权交出去）----------
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+signingConfig.properties
+
+# ---------- IDE / 编辑器 ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.code-workspace
+*.swp
+*.swo
+*~
+
+# ---------- 日志 / 抓包 / 临时文件 ----------
+*.log
+*.hprof
+*.trace
+*.bak
+*.orig
+*.rej
+*.tmp
+/tmp/
+*.mp4
+*.pcap
+
+# ---------- 操作系统 ----------
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ---------- 本地草稿（个人笔记不进公开仓库）----------
+/notes/
+/scratch/
+TODO.local.md
