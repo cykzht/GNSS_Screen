@@ -17,7 +17,6 @@
         <item name="android:textColor">@color/text_tertiary</item>
     </style>
 
-    <!-- 卡片右侧的数值 / 状态 -->
     <style name="TextValue">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/text_secondary</item>
@@ -40,14 +39,12 @@
         <item name="android:textColor">@color/accent_dim</item>
     </style>
 
-    <!-- 浅色下的开关：关=灰、开=墨绿，别用 M3 默认的黑拇指 -->
     <style name="Widget.Console.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
         <item name="thumbTint">@color/switch_thumb</item>
         <item name="trackTint">@color/switch_track</item>
         <item name="trackDecorationTint">@android:color/transparent</item>
     </style>
 
-    <!-- 控制台里的可点击文字（手动指定仪表等） -->
     <style name="TextLink">
         <item name="android:textSize">13sp</item>
         <item name="android:textColor">@color/accent_dim</item>

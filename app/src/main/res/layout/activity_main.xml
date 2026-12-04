@@ -33,7 +33,6 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintWidth_max="640dp">
 
-                <!-- 标题 -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -51,7 +50,6 @@
                     android:textColor="@color/text_tertiary"
                     android:textSize="13sp" />
 
-                <!-- 仪表模拟 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -104,7 +102,6 @@
                         android:textSize="11sp" />
                 </LinearLayout>
 
-                <!-- 开始 / 结束投屏 -->
                 <TextView
                     android:id="@+id/btnCast"
                     android:layout_width="match_parent"
@@ -129,7 +126,6 @@
                     android:textColor="@color/text_tertiary"
                     android:textSize="12sp" />
 
-                <!-- 省电锁屏：投屏跑起来之后才出现 -->
                 <TextView
                     android:id="@+id/btnPowerSave"
                     style="@style/WidgetButton"
@@ -143,7 +139,6 @@
                     android:visibility="gone"
                     tools:visibility="visible" />
 
-                <!-- ① 连接仪表 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -190,7 +185,6 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
-                    <!-- 自动投屏：先连仪表，连上再推画面 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -281,7 +275,6 @@
                         android:text="@string/cast_p2p_manual" />
                 </LinearLayout>
 
-                <!-- ② 信息展示 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -338,7 +331,6 @@
                         android:layout_marginTop="2dp"
                         android:text="@string/info_clock_desc" />
 
-                    <!-- 电量：底部那条开关 + 电池绑定（原来单独的「小哈电池」卡片并到这里） -->
                     <LinearLayout
                         android:id="@+id/rowBattery"
                         android:layout_width="match_parent"
@@ -400,7 +392,6 @@
                         android:layout_marginTop="2dp"
                         android:text="@string/info_battery_desc" />
 
-                    <!-- 多功能卡片：总开关 + 详细配置入口 -->
                     <LinearLayout
                         android:id="@+id/rowCards"
                         android:layout_width="match_parent"
@@ -446,7 +437,6 @@
                         android:text="@string/info_cards_desc" />
                 </LinearLayout>
 
-                <!-- ③ 背景图片 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -536,7 +526,6 @@
                         android:max="100" />
                 </LinearLayout>
 
-                <!-- ④ 小计里程 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -588,7 +577,6 @@
                         android:text="@string/st_trip_clear" />
                 </LinearLayout>
 
-                <!-- ⑤ 更多：测速 / 限速 / 信息数据 / 仪表地址 / 画面与传输 -->
                 <LinearLayout
                     android:id="@+id/rowMore"
                     android:layout_width="match_parent"
@@ -631,7 +619,6 @@
                         android:textSize="22sp" />
                 </LinearLayout>
 
-                <!-- ⑥ 关于软件：版本、作者主页、获取新版、问题反馈、使用须知 -->
                 <LinearLayout
                     android:id="@+id/rowAbout"
                     android:layout_width="match_parent"

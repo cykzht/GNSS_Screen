@@ -31,7 +31,6 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintWidth_max="640dp">
 
-                <!-- 标题栏 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -65,7 +64,6 @@
                     android:textColor="@color/text_tertiary"
                     android:textSize="13sp" />
 
-                <!-- 限速（只在电摩模式显示） -->
                 <LinearLayout
                     android:id="@+id/cardLimit"
                     android:layout_width="match_parent"
@@ -146,7 +144,6 @@
                         android:text="@string/st_limit_desc" />
                 </LinearLayout>
 
-                <!-- 测速：融合测速开关 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -191,7 +188,6 @@
                         android:text="@string/more_fusion_desc" />
                 </LinearLayout>
 
-                <!-- 信息数据 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -253,7 +249,6 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- 仪表地址 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -322,7 +317,6 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- 画面与传输 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -383,7 +377,6 @@
                             android:textSize="14sp" />
                     </RadioGroup>
 
-                    <!-- 帧率：可选项跟着分辨率走，代码里按 preset.fpsOptions 填 -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -424,7 +417,6 @@
                             android:textSize="14sp" />
                     </RadioGroup>
 
-                    <!-- 码流：标准 / 低延迟 -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

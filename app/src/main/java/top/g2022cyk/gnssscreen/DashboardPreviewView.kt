@@ -13,16 +13,6 @@ import top.g2022cyk.gnssscreen.cast.CastPreset
 import top.g2022cyk.gnssscreen.cast.DashboardFrame
 import kotlin.math.min
 
-/**
- * 仪表模拟窗口：把 [DashboardFrame] 按当前预设离屏渲染出来，等比铺在本控件里。
- *
- * 和投屏走的是**同一套绘制代码**（同一个 [DashboardFrame]），所以这里看到什么，
- * 仪表上就是什么；配色、背景、限速标记不会有第二套实现跑偏。
- *
- * 重绘节拍跟着「更多 → 画面与传输」里选的帧率走（[Prefs.castProfile]），
- * 不再写死 66 ms：在手机上判断"跟不跟手"才有意义——预览比仪表慢，
- * 就会把一台正常的仪表看成反应迟钝。改帧率不用重进页面，下一拍自己换挡。
- */
 class DashboardPreviewView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -30,17 +20,13 @@ class DashboardPreviewView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private companion object {
-        /** 读不到配置时的兜底节拍：五寸默认 20 fps。 */
         const val FALLBACK_FRAME_MS = 50L
     }
 
-    /** 双击回调，用来进全屏。 */
     var onDoubleTap: (() -> Unit)? = null
 
-    /** 单击回调，全屏页用来退出。 */
     var onTap: (() -> Unit)? = null
 
-    /** 小窗里裁圆角，全屏页要方的。 */
     var rounded = true
         set(value) {
             field = value
@@ -78,10 +64,6 @@ class DashboardPreviewView @JvmOverloads constructor(
         }
     }
 
-    /**
-     * 这一拍该等多久。每拍现算，用户在「更多」里把帧率从 20 改成 15 之后
-     * 回到首页立刻就是新节拍，不用退出重进。
-     */
     private fun frameIntervalMs(): Long = runCatching {
         Prefs.castProfile().frameIntervalMs
     }.getOrDefault(FALLBACK_FRAME_MS)
@@ -117,7 +99,6 @@ class DashboardPreviewView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        // 预设变了高度就变，必须重建渲染目标
         ensureFrame(force = true)
     }
 
@@ -127,7 +108,6 @@ class DashboardPreviewView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
-        // 这个版本没有 CarLife，模拟窗永远是仪表本体
         val bitmap = ensureFrame()?.render() ?: return
 
         val scale = min(

@@ -15,15 +15,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import top.g2022cyk.gnssscreen.notice.NoticeActivity
 
-/**
- * 「关于软件」：作者信息、版本、外链入口。
- *
- * 从控制台「更多」卡片下面那一条进来。列表里前四项都是外链（浏览器打开），
- * 第五项是只读的用户须知——从这儿看没有"同意"按钮，纯粹回看。
- *
- * 版本号不在三个工程里各写一份：直接读 PackageManager 的 versionName，
- * 打包时改 gradle 就够了，界面上不会出现"代码写着 1.35、包其实是 1.36"这种事。
- */
 class AboutActivity : AppCompatActivity() {
 
     private companion object {
@@ -58,7 +49,6 @@ class AboutActivity : AppCompatActivity() {
         }
     }
 
-    /** 加一行入口：标题 + 副标题 + 右箭头，除第一行外都带一条分隔线。 */
     private fun addLink(
         list: LinearLayout,
         titleRes: Int,

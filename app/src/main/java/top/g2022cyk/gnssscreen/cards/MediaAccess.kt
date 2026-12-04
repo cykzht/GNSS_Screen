@@ -3,16 +3,6 @@ package top.g2022cyk.gnssscreen.cards
 import android.content.Context
 import top.g2022cyk.gnssscreen.media.MediaRemoteCenter
 
-/**
- * 媒体读取器的「共享引用」。
- *
- * 会同时想读播放状态的地方有三处：控制台、全屏预览、投屏服务。各自 new 一个的话，
- * 每个都在做 1 秒一轮的会话扫描，而且谁后挂谁就把 [CardHub] 里那个顶掉——
- * 控制台一退出预览，投屏中的卡片就读不到歌了。
- *
- * 所以这里按「持有者 token」计数：第一个来的负责创建并 start，最后一个走的负责 stop。
- * 中途进出（控制台 → 全屏 → 返回）引用数不会掉到 0，读取不中断、也不会重建。
- */
 object MediaAccess {
 
     private val holders = LinkedHashSet<String>()

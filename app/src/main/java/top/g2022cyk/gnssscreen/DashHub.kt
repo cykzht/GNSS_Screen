@@ -7,15 +7,6 @@ import top.g2022cyk.gnssscreen.cast.CastEngine
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/**
- * 数据中枢：定位 + 蓝牙电量 + 里程 → [DashState]。
- *
- * 谁需要数据谁"持有"它，用 token 计数：控制台在前台时是 `ui`，后台投屏服务活着时是 `cast`。
- * 两个都放手了才真正停下 GPS 和 BLE，所以切到后台、锁屏都不会断流。
- *
- * 两个节拍：定时器 1 Hz 负责电量/里程/时间这类慢变量；速度由 [GnssMonitor] 以
- * ~10 Hz 推过来（GPS + 惯导融合后的值），来一次就重发一次快照，表盘才跟得上手。
- */
 object DashHub {
 
     private const val TICK_MS = 1_000L
@@ -35,9 +26,6 @@ object DashHub {
         override fun onReadings() = tick()
     }
 
-    /**
-     * 占住数据流。[token] 相同重复调用无副作用；第一个持有者会启动 GPS。
-     */
     fun hold(token: String, context: Context) {
         appContext = context.applicationContext
         if (!holders.add(token)) return
@@ -67,21 +55,15 @@ object DashHub {
         speedKmh = 0f
     }
 
-    /** 配置改了（限速、绑定电池、开关时间…）立刻重算一次，别等下一个整秒。 */
     fun refresh() {
         if (running) tick()
     }
 
-    /** 定位权限刚拿到时补一次启动。 */
     fun restartLocationIfNeeded() {
         val gnss = monitor ?: return
         if (gnss.hasPermission()) gnss.start()
     }
 
-    /**
-     * 投屏是否已经真正跑起来：还在连接阶段不算，必须有帧发出去或者收到了仪表的 pong。
-     * 小计里程、"省电锁屏"入口都以这个为准。
-     */
     fun isCastLive(): Boolean {
         val status = CastEngine.status()
         return status.running && (status.pong || status.fps > 0f)
@@ -100,13 +82,10 @@ object DashHub {
         val mon = monitor
 
         val serial = Prefs.batterySerial()
-        // 熄屏后系统会把 BLE 扫描压到几乎不出结果，拿不到新广播就用最后一次读数兜底，
-        // 否则仪表上的电量会在锁屏几分钟后掉成 0 / `--`，解锁才恢复。
         val fresh = if (serial == null) -1 else BatteryBle.freshSoc(serial)
         val soc = if (fresh >= 0) fresh else BatteryBle.heldSoc(serial)
         if (soc > 0) TripTracker.onSoc(soc)
 
-        // 小计里程只在投屏跑起来之后累计
         TripTracker.setRecording(isCastLive())
 
         val shownSoc = soc.coerceAtLeast(0)

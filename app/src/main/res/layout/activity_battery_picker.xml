@@ -63,8 +63,6 @@
                 android:textColor="@color/text_tertiary"
                 android:textSize="12sp" />
 
-            <!-- 电池品牌：先选品牌，再按该品牌的规则筛设备。
-                 混着扫的话，DB / SP / DL 这些短前缀会把别人的板子也捞进来 -->
             <Spinner
                 android:id="@+id/spBrand"
                 android:layout_width="match_parent"
@@ -75,7 +73,6 @@
                 android:paddingEnd="40dp"
                 android:spinnerMode="dropdown" />
 
-            <!-- 序列号搜索：换电柜里几十块电池时，靠名字找太慢 -->
             <EditText
                 android:id="@+id/etSearch"
                 android:layout_width="match_parent"

@@ -16,21 +16,6 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
-/**
- * 选择电池：先选品牌，再选设备。
- *
- * ## 为什么不是「扫到什么就连什么」
- *
- * 连接型保护板的广播里只有一个名字，而 `DB`、`SP`、`DL` 这些两字母前缀各家都在用。
- * 自动猜品牌的结果是：认错 → 连上去发一帧 → 收到一堆解不开的字节 → 显示一个错的电量。
- * 所以这里让用户先声明品牌，再只信这个品牌的名字规则。选错品牌的表现是**列表空**，
- * 用户能立刻意识到选错了，而不是被一个看起来正常的数字骗一晚上。
- *
- * ## 两种设备两套交互
- *
- * - 小哈：电量在广播里，列表项直接显示百分比，点一下绑定即可，不用连接；
- * - 其余：列表项只显示名字和 MAC，点了之后写配置、建立 GATT 连接，回上一页等它读上来。
- */
 class BatteryPickerActivity : AppCompatActivity() {
 
     private lateinit var listContainer: LinearLayout
@@ -42,10 +27,8 @@ class BatteryPickerActivity : AppCompatActivity() {
 
     private var brand: BatteryBrand = BatteryBrand.XIAOHA
 
-    /** 搜索框里的序列号（只留数字，和小哈的序列号格式一致）。 */
     private var query = ""
 
-    /** 下拉框初始化期间会回调一次 onItemSelected，这之前不要当成用户操作。 */
     private var spinnerReady = false
 
     private val handler = Handler(Looper.getMainLooper())
@@ -76,15 +59,12 @@ class BatteryPickerActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                // 输入框只做筛选。以前这里还兼着"敲切换码改车辆类型"，
-                // 现在类型是编译期常量（见 RideMode.MODE），不再有隐藏入口
                 query = s?.toString().orEmpty().filter { it.isDigit() }
                 rebuild()
             }
         })
         findViewById<View>(R.id.btnClose).setOnClickListener { finish() }
         findViewById<View>(R.id.btnRescan).setOnClickListener {
-            // 手动兜底：扫描被系统掐掉后，用户不用退出重进
             tvScanState.text = getString(R.string.pk_rescanning)
             BatteryBle.forceRestart()
             if (brand.needsGatt) BmsGatt.restore(this)
@@ -110,13 +90,6 @@ class BatteryPickerActivity : AppCompatActivity() {
         spinnerReady = true
     }
 
-    /**
-     * 换品牌。
-     *
-     * 品牌换了等于换了标识体系（小哈用序列号、其余用 MAC），旧的绑定必然对不上，
-     * 所以有绑定时一并解掉 —— 让用户重新选一次，好过留一个指向不存在设备的绑定，
-     * 然后仪表上永远显示 `--`。
-     */
     private fun applyBrand(next: BatteryBrand) {
         if (Prefs.batterySerial() != null) {
             Prefs.setBatterySerial(null)
@@ -125,7 +98,6 @@ class BatteryPickerActivity : AppCompatActivity() {
         }
         brand = next
         Prefs.setBatteryBrand(next)
-        // 上一套设备的读数（序列号 / MAC）不能跟着新品牌一起显示
         BatteryBle.clearReadings()
         etSearch.visibility = if (next.needsGatt) View.GONE else View.VISIBLE
         if (next.needsGatt) BmsGatt.restore(this) else BmsGatt.unbind()
@@ -161,12 +133,9 @@ class BatteryPickerActivity : AppCompatActivity() {
         if (brand.needsGatt) rebuildPeers() else rebuildBroadcast()
     }
 
-    // ---------------------------------------------------------------- 小哈：读广播
-
     private fun rebuildBroadcast() {
         val all = BatteryBle.all()
         val keyword = query
-        // 只按前缀匹配：序列号是一长串数字，输开头几位就该把候选缩到一两块
         val readings = if (keyword.isEmpty()) all else all.filter { it.serial.startsWith(keyword) }
         val hasPermission = BatteryBle.hasPermissions(this)
 
@@ -208,7 +177,6 @@ class BatteryPickerActivity : AppCompatActivity() {
                 if (Prefs.batterySerial() != reading.serial) {
                     Prefs.setBatterySerial(reading.serial)
                     Prefs.setBatteryName(null)
-                    // 换了电池，旧的"每 1% 能跑多远"不再成立
                     TripTracker.resetBaseline()
                 }
                 BmsGatt.unbind()
@@ -217,8 +185,6 @@ class BatteryPickerActivity : AppCompatActivity() {
             listContainer.addView(item, itemParams())
         }
     }
-
-    // ---------------------------------------------------------------- 连接型：先筛名字
 
     private fun rebuildPeers() {
         val found = BatteryBle.peers()
@@ -247,7 +213,6 @@ class BatteryPickerActivity : AppCompatActivity() {
             val tvMeta = item.findViewById<TextView>(R.id.tvItemMeta)
             val tvAction = item.findViewById<TextView>(R.id.tvItemAction)
 
-            // 这几块的电量要连上去才知道，列表里不猜，先摆一个占位
             tvSoc.text = "--"
             tvSoc.setTextColor(0xFFA8AEAC.toInt())
             tvSerial.text = peer.name
@@ -268,12 +233,9 @@ class BatteryPickerActivity : AppCompatActivity() {
         Prefs.setBatterySerial(peer.address)
         Prefs.setBatteryName(peer.name)
         if (changed) TripTracker.resetBaseline()
-        // 绑完就开始连，用户回到控制台那一秒它已经在握手了
         BmsGatt.bind(this, peer.address, brand)
         finish()
     }
-
-    // ---------------------------------------------------------------- 小工具
 
     private fun socColor(soc: Int): Int = when {
         soc < 12 -> 0xFFFF5F5F.toInt()

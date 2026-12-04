@@ -42,32 +42,19 @@ import java.io.FileOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/**
- * 投屏控制台。
- *
- * 手机不再当仪表用，而是"遥控器 + 监视器"：上面一块实时模拟窗，下面是各项配置。
- * 真正的投屏跑在 [CastService] 里，所以切到后台、锁屏都不影响仪表上的画面。
- *
- * 数据只有一条链路：定位/蓝牙/里程 → [DashHub] → [DashState] → 预览 + 投屏。改配置后
- * 调一次 [DashHub.refresh]，模拟窗和仪表同一拍更新。
- */
 class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val UI_TOKEN = "console-ui"
 
-        /** 共享媒体读取器的持有者名（和服务、全屏预览分开计数）。 */
         const val MEDIA_TOKEN = "console"
         const val THUMB_SAMPLE = 6
 
-        /** 自动连接 + 自动投屏整套流程的兜底时限：查找 12s + 邀请 30s，再留点余量。 */
         const val AUTO_CAST_TIMEOUT_MS = 50_000L
 
-        /** 自动流程里"先确认是否已连接"的等待时间。 */
         const val AUTO_JOIN_DELAY_MS = 1_200L
     }
 
-    // 仪表模拟 / 投屏
     private lateinit var consoleScroll: ScrollView
     private lateinit var preview: DashboardPreviewView
     private lateinit var btnCast: TextView
@@ -76,7 +63,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvPreviewPreset: TextView
     private lateinit var tvPreviewHint: TextView
 
-    // 连接仪表
     private lateinit var tvP2pState: TextView
     private lateinit var tvLastDevice: TextView
     private lateinit var layoutPeers: LinearLayout
@@ -84,10 +70,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnReconnect: TextView
     private var p2p: P2pLink? = null
 
-    /** 最近一次拿到的设备列表。连上之后要按"已连接"重画一遍，不能等下一轮扫描。 */
     private var lastPeers: List<P2pLink.Peer> = emptyList()
 
-    // 自动投屏（先连仪表，再推画面）
     private lateinit var switchAuto: SwitchMaterial
     private var autoCastPending = false
     private val autoCastTimeout = Runnable {
@@ -97,23 +81,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 背景
     private lateinit var seekOverlay: SeekBar
     private lateinit var tvOverlayValue: TextView
     private lateinit var bgThumb: ImageView
     private var loadedBgPath: String? = null
     private var loadingThumb = false
 
-    // 信息展示
     private lateinit var switchClock: SwitchMaterial
     private lateinit var switchBattery: SwitchMaterial
     private lateinit var switchCards: SwitchMaterial
     private lateinit var tvCardsDesc: TextView
 
-    /** 控制台是否正持有共享的媒体读取器（用于模拟窗里显示音乐卡）。 */
     private var holdingMedia = false
 
-    // 电池 / 里程
     private lateinit var tvBatteryState: TextView
     private lateinit var tvTripDistance: TextView
     private lateinit var tvTripRange: TextView
@@ -153,7 +133,6 @@ class MainActivity : AppCompatActivity() {
     private val notifyLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
-        // 拒绝也不影响投屏，只是通知栏看不到停止按钮，所以这里不做任何拦截
     }
 
     private val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -163,14 +142,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 须知没同意过：先看须知，控制台到这里就停。不申请权限、不连蓝牙、不启用任何统计。
         if (!Prefs.noticeAccepted()) {
             startActivity(NoticeActivity.intent(this))
             finish()
             return
         }
 
-        // Android 15+ 强制 edge-to-edge，内容会画到状态栏底下，自己把 insets 让出来
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
@@ -216,7 +193,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnUnbindBattery).setOnClickListener {
             Prefs.setBatterySerial(null)
             Prefs.setBatteryName(null)
-            // 连接型保护板要主动断，不然它还在后台读，界面却显示未绑定
             BmsGatt.unbind()
             BatteryBle.clearReadings()
             batteryBindingChanged()
@@ -267,17 +243,13 @@ class MainActivity : AppCompatActivity() {
         refreshBatteryCard()
         refreshTripCard()
         refreshMoreRow()
-        // 从「详细配置」回来可能改了功能与顺序：重读配置并重画预览
         refreshCardsRow()
         syncPreviewMedia()
         renderCast(CastEngine.status())
         requestPermissions()
-        // 授权过 ≠ 系统把监听器绑上来了：没绑上就收不到微信，这里的重绑请求是唯一补救
         top.g2022cyk.gnssscreen.notify.CardNotifyService.ensureBound(this, "控制台")
-        // 从「更多」回来可能换了分辨率，模拟窗要按新比例重新量一次
         preview.requestLayout()
         preview.invalidate()
-        // 自动投屏 = 先自动连仪表，连上之后再推画面（见 maybeAutoCast）
         maybeAutoCast()
     }
 
@@ -285,7 +257,6 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
         releaseMediaHold()
         handler.removeCallbacks(uiTicker)
-        // 界面只是"放手的持有者"：投屏还在跑时，服务那边仍然占着数据流
         DashHub.release(UI_TOKEN)
         TripTracker.flush()
     }
@@ -300,8 +271,6 @@ class MainActivity : AppCompatActivity() {
         p2p = null
         super.onDestroy()
     }
-
-    // ---------- 投屏 ----------
 
     private fun toggleCast() {
         if (CastEngine.isRunning) {
@@ -327,34 +296,22 @@ class MainActivity : AppCompatActivity() {
         CastService.start(this)
     }
 
-    /**
-     * 「打开 App 自动投屏」的完整流程：先把仪表连上，拿到组主地址，再开始推流。
-     *
-     * 以前是直接 startCast，地址还是上一次存的，仪表没连上就一直"正在连接"。
-     * 现在只要存过上次设备就先走 P2P 重连，连上（[applyJoined]）才真正开投。
-     */
     private fun maybeAutoCast() {
         if (!Prefs.castAuto() || CastEngine.isRunning) return
         if (autoCastPending) return
-        // 没有「附近的设备」权限时 connect 会直接失败，先让 requestPermissions 去要；
-        // 授予后系统会重新回调 onResume，那时再走一遍自动流程。
         if (missingP2pPermissions().isNotEmpty()) return
         val link = p2p
-        // 已经连着了：直接投
         if (link != null && link.phase == P2pLink.Phase.CONNECTED) {
             startCast(silent = true)
             return
         }
         val mac = Prefs.castDeviceMac()
-        // 没连过 Wi-Fi Direct（例如一直走局域网）：保持旧行为，按存下来的地址直投
         if (link == null || mac.isBlank()) {
             startCast(silent = true)
             return
         }
         autoCastPending = true
         setP2pState(getString(R.string.cast_p2p_auto_connecting))
-        // 进程可能是被系统杀掉后重开的：P2P 组也许还在，只是本地对象不知道。
-        // 先问一次连接信息，等它回来再决定"直接投"还是"重新邀请"。
         link.refresh()
         handler.removeCallbacks(autoJoinStep)
         handler.postDelayed(autoJoinStep, AUTO_JOIN_DELAY_MS)
@@ -362,7 +319,6 @@ class MainActivity : AppCompatActivity() {
         handler.postDelayed(autoCastTimeout, AUTO_CAST_TIMEOUT_MS)
     }
 
-    /** 自动流程第二步：确认没连之后才真的去邀请。 */
     private val autoJoinStep = Runnable {
         if (!autoCastPending) return@Runnable
         val link = p2p ?: run { autoCastPending = false; return@Runnable }
@@ -373,7 +329,6 @@ class MainActivity : AppCompatActivity() {
             return@Runnable
         }
         if (link.busy) {
-            // 上一次邀请还在飞：不跟它抢，交给它的结果
             autoCastPending = false
             return@Runnable
         }
@@ -387,7 +342,6 @@ class MainActivity : AppCompatActivity() {
         btnCast.setBackgroundResource(
             if (running) R.drawable.bg_cast_button_live else R.drawable.bg_cast_button
         )
-        // 只有投屏真正跑起来（有帧 / 收到仪表回应）才给「省电锁屏」入口
         val live = running && (status.pong || status.fps > 0f)
         btnPowerSave.visibility = if (live) View.VISIBLE else View.GONE
         tvCastState.text = when {
@@ -395,7 +349,6 @@ class MainActivity : AppCompatActivity() {
             running && status.fps > 0f -> getString(R.string.cast_state_sending)
             running -> getString(R.string.cast_state_connecting, status.host)
             status.message.startsWith("投屏失败") -> status.message
-            // 断线自动收尾也要说清楚原因，别只留一句"未投屏"
             status.message.contains("已自动结束投屏") -> status.message
             else -> getString(R.string.cast_state_idle)
         }
@@ -406,12 +359,6 @@ class MainActivity : AppCompatActivity() {
         renderCast(CastEngine.status())
     }
 
-    /** 熄屏续投的前提。
-     *
-     * MIUI / HyperOS 这类 ROM 在屏幕熄灭后会「冻结」进程，连 PARTIAL_WAKE_LOCK 都会被它禁用，
-     * 投屏线程直接停住。只有用户把本应用加进电池优化白名单（MIUI 里叫「无限制」）才放行，
-     * 所以第一次投屏时提示一次，之后不再打扰。
-     */
     private fun ensurePowerExemption() {
         if (Prefs.powerPrompted()) return
         val power = getSystemService(POWER_SERVICE) as PowerManager
@@ -450,8 +397,6 @@ class MainActivity : AppCompatActivity() {
         notifyLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    // ---------- 连接仪表（P2P） ----------
-
     private fun setupP2p() {
         renderLastDevice()
         val link = P2pLink(this)
@@ -462,7 +407,6 @@ class MainActivity : AppCompatActivity() {
             override fun onPeers(peers: List<P2pLink.Peer>) = renderPeers(peers)
 
             override fun onJoined(host: String, name: String, mac: String) {
-                // 显式指定外层接收者：直写 onJoined 会解析成匿名对象自己的方法，无限递归
                 this@MainActivity.applyJoined(host, name, mac)
             }
 
@@ -471,11 +415,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onConnectionLost() {
-                // 组没了：列表里那一行不能再写"已连接"
                 renderPeers(lastPeers)
                 setP2pState(getString(R.string.cast_p2p_dropped))
-                // 正在投就立刻收尾。服务里也有同样的监听（后台投屏时只有它活着），
-                // 两边都走 stopWithReason，状态和提示是同一份。
                 CastService.stopWithReason(getString(R.string.cast_lost_group))
             }
         }
@@ -497,7 +438,6 @@ class MainActivity : AppCompatActivity() {
             permissionLauncher.launch(missing)
             return
         }
-        // Android 12 及以下，P2P 扫描挂在定位开关上
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
             !(getSystemService(LOCATION_SERVICE) as android.location.LocationManager).isLocationEnabled
         ) {
@@ -560,20 +500,14 @@ class MainActivity : AppCompatActivity() {
         layoutPeers.removeAllViews()
         tvPeerEmpty.visibility = if (peers.isEmpty()) View.VISIBLE else View.GONE
         val link = p2p
-        // 只有"正在扫描"时才用设备数量盖掉状态行：
-        // 否则邀请结果（已邀请/超时提示）一秒钟就会被一次 peer 刷新冲掉，用户根本看不到。
         val scanningNow = link?.phase == P2pLink.Phase.SCANNING
         if (peers.isEmpty()) {
             if (scanningNow) setP2pState(getString(R.string.cast_p2p_found_zero))
             return
         }
         if (scanningNow) setP2pState(getString(R.string.cast_p2p_found, peers.size))
-        // 系统直连页在邀请阶段就把那一行标成「已邀请」，这里保持一致：
-        // peer 列表本身可能还没刷新，但"我邀请的是它"这件事我们是知道的。
         val inviting = link?.phase == P2pLink.Phase.INVITING
         val invitingMac = link?.invitingMac
-        // 连上之后系统那份 peer.status 可能还挂着 INVITED（它不会为这个再广播一次），
-        // 所以以我们自己确认过的 connectedMac 为准，否则列表会一直写着"已邀请"。
         val connectedMac = link?.connectedMac
         peers.sortedWith(
             compareByDescending<P2pLink.Peer> { it.name.startsWith("DIRECT-", ignoreCase = true) }
@@ -606,7 +540,6 @@ class MainActivity : AppCompatActivity() {
                     return@setOnClickListener
                 }
                 if (inviting) {
-                    // 邀请还在飞，重复提交只会把系统搞成 BUSY
                     toast(getString(R.string.cast_p2p_inviting_busy))
                     return@setOnClickListener
                 }
@@ -628,9 +561,7 @@ class MainActivity : AppCompatActivity() {
         }
         setP2pState(getString(R.string.cast_p2p_joined, host))
         Prefs.setCastHost(host)
-        // 连上这一刻就把列表重画一遍：那一行从"已邀请"变成"已连接"
         renderPeers(lastPeers)
-        // 自动投屏的第二步：连接完成，开始推画面
         if (autoCastPending) {
             autoCastPending = false
             handler.removeCallbacks(autoCastTimeout)
@@ -676,18 +607,13 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    // ---------- 自动投屏 ----------
-
     private fun setupAutoSwitch() {
         switchAuto.isChecked = Prefs.castAuto()
         switchAuto.setOnCheckedChangeListener { _, checked ->
             Prefs.setCastAuto(checked)
-            // 刚打开开关：如果现在没在投，就按"先连仪表再投"走一遍，不用等下次进页面
             if (checked && !CastEngine.isRunning) maybeAutoCast()
         }
     }
-
-    // ---------- 背景 ----------
 
     private fun setupOverlaySeek() {
         val current = Prefs.overlay()
@@ -756,7 +682,6 @@ class MainActivity : AppCompatActivity() {
         }.apply { priority = Thread.MIN_PRIORITY }.start()
     }
 
-    /** 复制到私有目录并纠正 EXIF 旋转；相册的 content:// 授权是临时的，不能直接存。 */
     private fun saveToInternal(uri: Uri): File {
         val source = ImageDecoder.createSource(contentResolver, uri)
         val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
@@ -777,14 +702,6 @@ class MainActivity : AppCompatActivity() {
         return target
     }
 
-    // ---------- 信息展示 ----------
-
-    /**
-     * 预览用的媒体读取器。
-     *
-     * 投屏时由 [CastService] 自己挂一个（它要活得更久），这时候控制台不要重复挂；
-     * 停止投屏后退回控制台，这里再补上，保证模拟窗里的卡片和仪表上是同一个画面。
-     */
     private fun syncPreviewMedia() {
         if (!Prefs.cardsOn()) {
             releaseMediaHold()
@@ -824,7 +741,6 @@ class MainActivity : AppCompatActivity() {
         refreshCardsRow()
     }
 
-    /** 副标题直接报出「加了哪几张」，不用点进去也能知道现在卡片区里有什么。 */
     private fun refreshCardsRow() {
         if (!::switchCards.isInitialized) return
         CardHub.reload()
@@ -853,12 +769,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * 信息展示 → 电量：仪表底部那条（剩余里程 / 电量条 / 剩余电量）的开关。
-     *
-     * 只改配置、不碰链路：手机预览是每帧现读 Prefs 重画的，投屏那边
-     * [DashboardFrame.render] 每次也现读，所以拖开关仪表上下一帧就变，不用重连。
-     */
     private fun setupBatterySwitch() {
         switchBattery.isChecked = Prefs.dashBattery()
         switchBattery.setOnCheckedChangeListener { _, checked ->
@@ -868,13 +778,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * 时间位置微调。
-     *
-     * 偏移按**画面比例**存，不是 dp：仪表有 848×480、1024×600 几种物理尺寸，手机的模拟窗
-     * 又是另一套像素，只有比例偏移才能保证"仪表上偏多少，手机上看着也是偏多少"。
-     * 拖动时直接写 Prefs 再 [DashHub.refresh]，上面那块模拟窗本身就是实时预览。
-     */
     private fun showClockDialog() {
         val view = layoutInflater.inflate(R.layout.dialog_clock_offset, null)
         val seekX = view.findViewById<SeekBar>(R.id.seekClockX)
@@ -925,8 +828,6 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    // ---------- 电池 / 里程 / 限速 ----------
-
     private fun refreshBatteryCard() {
         val serial = Prefs.batterySerial()
         if (serial == null) {
@@ -934,19 +835,12 @@ class MainActivity : AppCompatActivity() {
             tvBatteryState.setTextColor(getColor(R.color.text_tertiary))
             return
         }
-        // 多久之前收到的。过滤器、熄屏、换电池这些射频层的问题，最后都表现成"电量不动"，
-        // 把时间摊开比让用户猜"是不是没电了"诚实。
         val ageText = batteryAgeText(serial)
         val ageSuffix = if (ageText.isEmpty()) "" else " · $ageText"
-        // 连接型保护板的标识是 MAC，直接摆一串地址太难看；有设备名就用名字
         val label = Prefs.batteryName() ?: serial
         val soc = BatteryBle.freshSoc(serial)
         if (soc < 0) {
-            // 熄屏后偶尔会漏窗口；把最后一次读数也显示出来，
-            // 免得用户以为电池突然没电了
             val held = BatteryBle.heldSoc(serial)
-            // 连接型保护板读不到时，把「正在连接 / 找不到通道」这类状态说出来，
-            // 比一律显示"当前无信号"有用得多
             val linkStatus = BmsGatt.statusText()
             val tail = when {
                 held >= 0 -> getString(R.string.st_battery_lost_held, held)
@@ -962,7 +856,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** "12 秒前" / "3 分钟前"；一次都没读到过就返回空串。 */
     private fun batteryAgeText(serial: String): String {
         val age = BatteryBle.lastSeenAgeMs(serial) ?: return ""
         val sec = (age / 1000).toInt()
@@ -973,16 +866,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** 绑定/解绑之后：模拟窗和仪表都要立刻变。 */
     private fun batteryBindingChanged() {
         refreshBatteryCard()
         DashHub.refresh()
     }
 
-    /**
-     * 「更多」入口的副标题按车辆类型给：电自模式下没有限速这一项，
-     * 就别在标题上把它列出来。切换类型发生在「选择电池」页，回来时重算一次。
-     */
     private fun refreshMoreRow() {
         findViewById<TextView>(R.id.tvMoreEntries).text = getString(
             if (RideMode.isMoto()) R.string.more_entries else R.string.more_entries_ebike
@@ -1013,10 +901,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------- 权限 / 杂项 ----------
-
     private fun requestPermissions() {
-        // 没同意须知之前一个权限都不申请：系统弹窗出现，就已经算"开始处理数据"了
         if (!Prefs.noticeAccepted()) return
         val missing = mutableListOf<String>()
         if (ContextCompat.checkSelfPermission(
@@ -1042,7 +927,6 @@ class MainActivity : AppCompatActivity() {
         permissionLauncher.launch(missing.toTypedArray())
     }
 
-    /** 版本号统一从包信息里读，避免代码里写死一份、gradle 里另一份。 */
     private fun versionName(): String = runCatching {
         packageManager.getPackageInfo(packageName, 0).versionName
     }.getOrNull().orEmpty()

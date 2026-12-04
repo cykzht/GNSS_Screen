@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 下拉框背景：圆角底 + 右侧一个朝下的箭头。
-     直接用 bg_button 的话箭头会被背景盖掉，看起来像个普通输入框，用户不知道能点 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/bg_button" />
     <item

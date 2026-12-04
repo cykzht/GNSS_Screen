@@ -56,7 +56,6 @@
                 android:textColor="#FFB74D"
                 android:visibility="gone" />
 
-            <!-- 读取的应用 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -103,7 +102,6 @@
                     android:text="目前只支持微信。关掉开关后微信消息不再进卡片。" />
             </LinearLayout>
 
-            <!-- 置顶 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

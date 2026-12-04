@@ -21,7 +21,6 @@
             android:paddingEnd="16dp"
             android:paddingBottom="30dp">
 
-            <!-- 标题栏 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -47,7 +46,6 @@
                     android:textSize="24sp" />
             </LinearLayout>
 
-            <!-- 头像 + 名称 + 版本 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -90,7 +88,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 入口列表：行由 AboutActivity 动态加，带分隔线 -->
             <LinearLayout
                 android:id="@+id/listAboutLinks"
                 android:layout_width="match_parent"

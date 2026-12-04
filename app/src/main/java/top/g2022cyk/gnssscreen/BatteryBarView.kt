@@ -11,10 +11,6 @@ import android.view.View
 import kotlin.math.abs
 import kotlin.math.max
 
-/**
- * 电量条。轨道半透明白，填充按电量分色：>30% 薄荷绿、12~30% 琥珀、<12% 红。
- * 数字不管颜色都是可读的，颜色只是辅助，不做唯一信息载体。
- */
 class BatteryBarView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -58,7 +54,6 @@ class BatteryBarView @JvmOverloads constructor(
         canvas.drawRoundRect(rect, radius, radius, fillPaint)
     }
 
-    /** 顶部提亮一点，填充条有轻微的立体感，纯平色在深色背景上会显得发闷。 */
     private fun lift(color: Int): Int {
         val r = ((color shr 16 and 0xFF) + (255 - (color shr 16 and 0xFF)) * 0.28f).toInt()
         val g = ((color shr 8 and 0xFF) + (255 - (color shr 8 and 0xFF)) * 0.28f).toInt()

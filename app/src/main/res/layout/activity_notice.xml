@@ -10,7 +10,6 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- 标题栏：首次启动时没有返回键（返回 = 不同意），只读模式才出现 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -54,7 +53,6 @@
             android:paddingBottom="20dp"
             android:scrollbars="none">
 
-            <!-- 正文由 NoticeMarkdown 按 assets/notice.md 现铺，不写在布局里 -->
             <LinearLayout
                 android:id="@+id/noticeContent"
                 android:layout_width="match_parent"

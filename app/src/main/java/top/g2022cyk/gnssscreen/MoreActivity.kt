@@ -20,23 +20,13 @@ import top.g2022cyk.gnssscreen.cast.CastPreset
 import top.g2022cyk.gnssscreen.cast.Net
 import kotlin.concurrent.thread
 
-/**
- * 「更多」页：放不常改但必须能改的四块——限速、信息数据、仪表地址、画面与传输。
- *
- * 从控制台挪出来的原因不是功能不重要，而是它们改一次就固定了，天天占着首页会把
- * 「开始投屏 / 连接仪表」挤到看不见。这里没有投屏按钮，改动都写进 Prefs，
- * 返回控制台后由它下一次 [DashHub.refresh] 生效。
- *
- * 电自模式下「限速」整块不出现——刻度固定 25，没有可调的东西。电摩模式才显示，
- * 并额外给出「超速卡住」开关。
- */
 class MoreActivity : AppCompatActivity() {
 
     private companion object {
         const val TOKEN = "more-ui"
         const val LIMIT_MIN = 25
         const val LIMIT_STEP = 5
-        const val LIMIT_STEPS = 19 // 25 ~ 120
+        const val LIMIT_STEPS = 19
     }
 
     private lateinit var moreScroll: ScrollView
@@ -77,7 +67,6 @@ class MoreActivity : AppCompatActivity() {
         tvDataSat = findViewById(R.id.tvDataSat)
         tvDataNet = findViewById(R.id.tvDataNet)
 
-        // 电自模式没有限速可调，整块收起来
         findViewById<View>(R.id.cardLimit).visibility =
             if (RideMode.isMoto()) View.VISIBLE else View.GONE
 
@@ -98,7 +87,6 @@ class MoreActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        // 这一页也要卫星数/星况，所以自己持有一份数据流（控制台此时已经放手了）
         DashHub.hold(TOKEN, this)
     }
 
@@ -120,22 +108,12 @@ class MoreActivity : AppCompatActivity() {
         Prefs.setCastHost(etHost.text.toString())
     }
 
-    // ---------- 测速 ----------
-
-    /**
-     * 融合测速开关。
-     *
-     * 只写配置：[GnssMonitor] 每条定位回调都会重读一次，下一个定位周期就按新状态跑，
-     * 不用重启数据流，也不会把正在跑的投屏打断。
-     */
     private fun setupFusion() {
         switchFusion.isChecked = Prefs.fusionOn()
         switchFusion.setOnCheckedChangeListener { _, checked ->
             Prefs.setFusionOn(checked)
         }
     }
-
-    // ---------- 限速 ----------
 
     private fun setupLimitControls() {
         val enabled = Prefs.limitEnabled()
@@ -154,7 +132,6 @@ class MoreActivity : AppCompatActivity() {
             Prefs.setLimitEnabled(checked)
             seekLimit.isEnabled = checked
             seekLimit.alpha = if (checked) 1f else 0.35f
-            // 限速关掉时没有"超速"这个概念，卡住开关一并没有意义
             switchHold.isEnabled = checked
             switchHold.alpha = if (checked) 1f else 0.35f
             DashHub.refresh()
@@ -176,8 +153,6 @@ class MoreActivity : AppCompatActivity() {
         })
     }
 
-    // ---------- 信息数据 ----------
-
     private fun refreshInfoData() {
         val snapshot = DashState.current
         tvDataSat.text = if (snapshot.satUsed < 0) {
@@ -194,8 +169,6 @@ class MoreActivity : AppCompatActivity() {
             getString(R.string.data_net_idle)
         }
     }
-
-    // ---------- 仪表地址 ----------
 
     private fun detect() {
         val gateway = Net.wifiGateway(this)
@@ -230,8 +203,6 @@ class MoreActivity : AppCompatActivity() {
         }
     }
 
-    // ---------- 画面与传输 ----------
-
     private fun setupPresets() {
         val buttons = listOf<RadioButton>(
             findViewById(R.id.rbPreset0),
@@ -248,11 +219,7 @@ class MoreActivity : AppCompatActivity() {
             button.isChecked = preset == Prefs.castPreset()
             button.setOnCheckedChangeListener { _, checked ->
                 if (!checked) return@setOnCheckedChangeListener
-                // 只写配置：正在跑的投屏仍用启动时的预设，下次开始投屏生效。
-                // 控制台的模拟窗比例在返回时由它自己重新量。
                 Prefs.setCastPreset(preset)
-                // 换分辨率后帧率挡位跟着变（七寸有 25，五寸没有）：
-                // 把存着的值夹回这块屏支持的档再重画，免得留一个选不中的状态
                 Prefs.setCastFps(Prefs.castFps())
                 renderFpsOptions()
             }
@@ -260,15 +227,6 @@ class MoreActivity : AppCompatActivity() {
         if (groupPreset.checkedRadioButtonId == -1) buttons.firstOrNull()?.isChecked = true
     }
 
-    // ---------- 帧率 / 码流 ----------
-
-    /**
-     * 帧率选项。挡位来自当前分辨率的 [CastPreset.fpsOptions]，
-     * 所以换分辨率时这个列表要重画一次（见 [setupPresets]）。
-     *
-     * 全是固定档，没有滑块：帧率是编码器的硬参数，只有那几个值和仪表对得上，
-     * 中间值（比如 18）既不对齐仪表解码节奏，也没法验证，给了只会让人以为能调。
-     */
     private fun setupFpsOptions() {
         renderFpsOptions()
     }
@@ -282,7 +240,6 @@ class MoreActivity : AppCompatActivity() {
         val options = Prefs.castPreset().fpsOptions
         val current = Prefs.castFps()
         buttons.forEachIndexed { index, button ->
-            // 先摘掉监听：下面要改 isChecked，不摘会当成用户点了它
             button.setOnCheckedChangeListener(null)
             val fps = options.getOrNull(index)
             if (fps == null) {
@@ -320,8 +277,6 @@ class MoreActivity : AppCompatActivity() {
             }
         }
     }
-
-    // ---------- 投屏画面（CarLife） ----------
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

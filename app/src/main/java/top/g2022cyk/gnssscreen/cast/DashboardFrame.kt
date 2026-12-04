@@ -18,15 +18,6 @@ import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * 把首页那套视觉离屏画成一张 Bitmap，专门按仪表的像素尺寸排版。
- *
- * 直接复用 [SpeedGaugeView] 和 [BatteryBarView]（两者都按自身尺寸等比绘制），所以仪表上的表盘
- * 和手机上长得一模一样，不用维护第二套绘制代码。
- *
- * 这里所有尺寸都是**像素**而不是 dp：渲染目标固定是 848×480 这类仪表物理分辨率，
- * 用 dp 会随手机密度漂移，投出去大小就不对了。
- */
 class DashboardFrame(private val context: Context, private val width: Int, private val height: Int) {
 
     private val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -95,7 +86,6 @@ class DashboardFrame(private val context: Context, private val width: Int, priva
     private var moto = false
     private var clock = ""
 
-    /** 时间位置偏移，按画面宽/高的比例：用户可以自己调，避开表盘和背景里的图案。 */
     private var clockDx = 0f
     private var clockDy = 0f
 
@@ -137,24 +127,15 @@ class DashboardFrame(private val context: Context, private val width: Int, priva
         val pad = height * 0.028f
         val panelHeight = height * 0.235f
 
-        // 底部那条（剩余里程 / 电量条 / 剩余电量 / 小计）可以在「信息展示 → 电量」里关掉。
-        //
-        // 关掉之后**不改尺寸，只把整块往下平移**：表盘和左边卡片保持和"有电量条"时
-        // 一模一样的大小，空出来的那条高度对半分给上下两侧。
-        // 早先的做法是把排版下边界直接顶到画面底部，结果表盘撑满全屏、
-        // 卡片被拉成一根细长条——尺寸一变大，比例就全废了。
         val showBattery = Prefs.dashBattery()
         val blockTop = pad
         val blockBottom = height - pad - panelHeight
 
-        // 表盘：正方形，水平居中。边长只看 blockBottom（与电量条开关无关），
-        // 这样开关来回拨，表盘大小不会变。
         val gaugeSide = min(width - 2 * pad, blockBottom - 2 * pad).coerceAtLeast(64f)
         val gaugeLeft = (width - gaugeSide) / 2f
         val gaugeTopRel = blockTop + (blockBottom - 2 * pad - gaugeSide) / 2f
         val contentBottomRel = gaugeTopRel + gaugeSide
 
-        // 关掉电量条：上下留白取等分，整块正好落在画面中间
         val shift = if (showBattery) 0f
         else (height - contentBottomRel - blockTop) / 2f
 
@@ -179,25 +160,12 @@ class DashboardFrame(private val context: Context, private val width: Int, priva
         return bitmap
     }
 
-    /**
-     * 表盘左边那块圆角卡片。
-     *
-     * 位置是从表盘位置反推出来的：卡片右边缘贴着表盘左边缘，而不是写死比例——
-     * 换分辨率（848×480 / 1024×600）时卡片不会压到表盘上。
-     *
-     * 高度**不写死**：左上角开了时间就往下让一行，否则卡片会往上涨一点把这块空间吃掉。
-     * 时间开关每帧现读，所以拖动开关仪表上立刻就变。
-     *
-     * @param blockBottom 内容块的下边界（电量条面板的上沿），不含 [shift]
-     * @param shift 关掉电量条时的整体下移量
-     */
     private fun drawCardArea(pad: Float, gaugeLeft: Float, blockBottom: Float, shift: Float) {
         if (!CardHub.isEnabled()) return
 
         val left = pad
         val right = gaugeLeft - pad * 0.7f
         val top = pad + shift + if (clock.isNotBlank()) clockPaint.textSize * 1.55f else 0f
-        // 留出 pad 的余量：堆叠的影子卡会往下错开几个像素，别让它压到里程面板上
         val bottom = blockBottom - pad + shift
 
         if (right - left < width * 0.16f) return
@@ -207,14 +175,6 @@ class DashboardFrame(private val context: Context, private val width: Int, priva
         CardPainter.draw(canvas, cardRect, context)
     }
 
-    /**
-     * 左上角时间：信息展示里的开关打开时才画。
-     *
-     * 默认位置贴左上角会和表盘、背景里的图案挤在一起，所以支持按画面比例偏移；
-     * 偏移量由用户调（控制台里点「时间」进去），这里只负责夹住边界，别让字跑出画面。
-     *
-     * [shift] 是关掉电量条时整块下移的量，时间跟着一起走，不然它会和下面的卡片脱开。
-     */
     private fun drawClock(pad: Float, shift: Float) {
         if (clock.isBlank()) return
         val textWidth = clockPaint.measureText(clock)
@@ -243,7 +203,6 @@ class DashboardFrame(private val context: Context, private val width: Int, priva
         val captionBaseline = top + panelHeight * 0.29f
         val valueBaseline = top + panelHeight * 0.73f
 
-        // 左块：剩余里程
         canvas.drawText("剩余里程", contentLeft, captionBaseline, captionPaint)
         valuePaint.color = Color.PRIMARY
         canvas.drawText(rangeText, contentLeft, valueBaseline, valuePaint)
@@ -257,7 +216,6 @@ class DashboardFrame(private val context: Context, private val width: Int, priva
             )
         }
 
-        // 右块：剩余电量（右对齐）
         val socText = if (soc < 0) "--" else "$soc%"
         socPaint.color = when {
             soc < 0 -> 0xFF8A8A8A.toInt()
@@ -270,7 +228,6 @@ class DashboardFrame(private val context: Context, private val width: Int, priva
         canvas.drawText(socText, contentRight - socWidth, valueBaseline, socPaint)
         canvas.drawText("剩余电量", contentRight - capWidth, captionBaseline, captionPaint)
 
-        // 中间：电量条，夹在左右两块之间
         val leftBlock = max(
             valuePaint.measureText("888.8") + height * 0.012f,
             captionPaint.measureText("剩余里程")
@@ -287,7 +244,6 @@ class DashboardFrame(private val context: Context, private val width: Int, priva
             canvas.restore()
         }
 
-        // 底行：小计里程 / 电池状态
         val footBaseline = bottom - panelHeight * 0.14f
         canvas.drawText(tripText, contentLeft, footBaseline, footPaint)
         val tag = when {

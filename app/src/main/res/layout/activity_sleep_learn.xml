@@ -1,14 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  省电锁屏下触摸的教学页（竖屏）。
-
-  故意不复用 PowerSaveActivity：那个页面进来就把亮度压到 0.02，还带烧屏漂移、
-  投屏断了自动退出——拿它当教学页，用户还没看清字屏幕就黑了。
-  这里只把它「长相」里的两样抄过来：纯黑底 + 大号时间。
-
-  手势和全屏预览是同一套（图标也同一批），只在两处不同，文案里已经写明：
-  双击不跳 CarLife、长按退出的是省电锁屏。
--->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -45,7 +35,6 @@
             android:textColor="@color/white"
             android:textSize="64sp" />
 
-        <!-- 七行手势，由代码按同一份清单生成 -->
         <LinearLayout
             android:id="@+id/boxSleepGestures"
             android:layout_width="wrap_content"

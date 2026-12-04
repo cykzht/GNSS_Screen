@@ -21,22 +21,8 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import top.g2022cyk.gnssscreen.R
 
-/**
- * 把 `assets/notice.md` 铺成一组原生控件。
- *
- * 为什么不用 WebView / Markdown 库：
- * 1. 这页要在**任何 ROM**上都稳定渲染，WebView 在部分车机/老 ROM 上缺内核，直接白屏；
- * 2. 引第三方 Markdown 库就要多一份依赖和混淆规则，而这里只需要标题/正文/列表/表格/引用，
- *    自己解析比适配一个库更省事；
- * 3. 用户须知是法律文本，字号行距必须跟控制台其它页面一致，原生控件最好控制。
- *
- * 支持的语法：[H1~H4]、`---` 分隔线、`>` 引用、`-` / `1.` 列表、`|` 表格、
- * 行内 `**粗体**`、`` `代码` ``、`<https://…>` 链接。表格按"一行一块"竖着排，
- * 手机上五列横排根本看不清，竖排成"字段：值"反而能读。
- */
 object NoticeMarkdown {
 
-    /** 须知正文，随包内置，改文案只改 assets 里的 md，不用动代码。 */
     fun load(context: Context, asset: String = "notice.md"): String =
         context.assets.open(asset).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
@@ -49,7 +35,6 @@ object NoticeMarkdown {
         while (i < lines.size) {
             val raw = lines[i]
             val line = raw.trim()
-            // 页面顶部已经有一条「用户须知」标题栏，正文开头那个 H1 不再重复铺一遍
             if (!titleSkipped && line.startsWith("# ") && container.childCount == 0) {
                 titleSkipped = true
                 i++
@@ -95,8 +80,6 @@ object NoticeMarkdown {
         }
     }
 
-    // ---------- 块 ----------
-
     private fun heading(ctx: Context, text: String, size: Float, marginTop: Int): TextView =
         TextView(ctx).apply {
             this.text = inline(ctx, text)
@@ -116,7 +99,6 @@ object NoticeMarkdown {
         ).apply { topMargin = dp(ctx, 20f) }
     }
 
-    /** 引用：左侧一道竖线 + 淡底。开头的"请先读本须知"就用这个。 */
     private fun quote(container: LinearLayout, lines: List<String>, start: Int): Int {
         val ctx = container.context
         val builder = SpannableStringBuilder()
@@ -144,12 +126,6 @@ object NoticeMarkdown {
         return i
     }
 
-    /**
-     * 表格：每一行渲染成一块"标签 + 若干『列名：值』"。
-     *
-     * 第一列当标签加粗，其余列竖排；手机竖屏宽度只有 360dp 上下，
-     * 5 列横排会挤成一团，竖排反而看得清。
-     */
     private fun table(container: LinearLayout, lines: List<String>, start: Int): Int {
         val ctx = container.context
         val rows = mutableListOf<List<String>>()
@@ -216,7 +192,6 @@ object NoticeMarkdown {
     private fun isSeparator(cells: List<String>): Boolean =
         cells.isNotEmpty() && cells.all { it.isEmpty() || it.matches(Regex(":?-{2,}:?")) }
 
-    /** 正文一行；列表按缩进量让出空间，`-` 换成圆点，`1.` 保留序号。 */
     private fun body(ctx: Context, raw: String): TextView {
         val indentSpaces = raw.length - raw.trimStart().length
         val text = raw.trim()
@@ -240,8 +215,6 @@ object NoticeMarkdown {
             layoutParams = wrapParams(8)
         }
     }
-
-    // ---------- 行内 ----------
 
     private fun inline(
         ctx: Context,
@@ -306,7 +279,6 @@ object NoticeMarkdown {
                 continue
             }
 
-            // <https://…>：md 里常见的裸链接写法
             if (text[i] == '<') {
                 val end = text.indexOf('>', i + 1)
                 if (end > i) {
@@ -344,7 +316,6 @@ object NoticeMarkdown {
         out.setSpan(UnderlineSpan(), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
-    /** 点链接走系统浏览器；没有浏览器就当作没点，不能崩。 */
     private class UrlSpan(private val url: String, private val color: Int) : ClickableSpan() {
         override fun onClick(widget: View) {
             try {
@@ -353,7 +324,6 @@ object NoticeMarkdown {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             } catch (_: Exception) {
-                // 没有可处理的应用：静默失败，正文还能继续读
             }
         }
 
@@ -362,8 +332,6 @@ object NoticeMarkdown {
             ds.isUnderlineText = true
         }
     }
-
-    // ---------- 小工具 ----------
 
     private fun wrapParams(marginTop: Int): LinearLayout.LayoutParams =
         LinearLayout.LayoutParams(

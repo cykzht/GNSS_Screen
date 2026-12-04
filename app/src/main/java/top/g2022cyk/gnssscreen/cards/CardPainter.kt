@@ -14,37 +14,6 @@ import top.g2022cyk.gnssscreen.media.MediaRemoteCenter
 import top.g2022cyk.gnssscreen.notify.CardNotifyService
 import top.g2022cyk.gnssscreen.notify.NotifyIcons
 
-/**
- * 仪表左侧那块圆角卡片的绘制。
- *
- * 只依赖 [Canvas] 和目标矩形，和仪表分辨率无关：所有尺寸按卡片自身宽高取比例，
- * 848×480 和 1024×600 上看起来是同一个版式。
- *
- * 三件事在这里完成：
- * 1. **堆叠**：当前卡后面画几张只露边的「影子卡」，表示还有别的内容（其他功能 / 更早的消息）；
- * 2. **切换动画**：上下一张用纵向位移 + 淡入淡出，翻消息用横向，都是「新的从一边进来、
- *    旧的往另一边出去」。**底板固定不动，只有内容在动** —— 两张卡的底色完全一样，
- *    整块卡一起滑会让底板和影子卡错位，看起来就是"鬼畜"；内容在固定的底板里滑动 + 淡入淡出，
- *    既不会透出背景，也不会跟后面的堆叠打架；
- * 3. **内容**：音乐卡（封面 / 歌名 / 歌手 / 进度），消息卡（微信图标 / 发件人 / 正文）。
- *
- * 音乐卡的文字和封面同一套对齐：全部居中。
- *
- * ## 线程模型（重要）
- *
- * 同一份绘制代码会被两条线程同时调用：
- * - 投屏线程：`CastEngine` 的编码循环，20 fps；
- * - 主线程：控制台的小窗与全屏预览，约 15 fps。
- *
- * `Paint`、`Path`、`RectF` 这些全是**可变对象**，一个实例被两条线程交替改颜色 / 字号 / 对齐方式，
- * 就会画出「字号忽大忽小、字突然加粗、文字左右漂移、底色变绿、进度条突然一段到头」这类
- * 只闪一帧的鬼影（底色变绿正是微信图标的 0x07C160 漏进了底板那支笔）。
- * 所以这里所有会被改的绘制资源都放在 [Drawer] 里，**每线程一份**；
- * 跨线程共享的只剩微信图标位图缓存，读写加锁。
- *
- * 另外每帧只从 [CardHub.frame] 取**一次**快照：卡片、焦点、方向、进度、游标必须来自同一时刻，
- * 否则操作正好插在两次读取之间，这一帧就会把"新卡片 + 旧方向"混着画出来，同样表现为抽一下。
- */
 object CardPainter {
 
     private const val TEXT_PRIMARY = 0xFFF1F3F2.toInt()
@@ -54,27 +23,18 @@ object CardPainter {
     private const val CARD_FILL = 0xFF161918.toInt()
     private const val CARD_STROKE = 0x26FFFFFF
 
-    /** 每条线程一份绘制资源，避免两支笔同时改同一块内存。 */
     private val drawers = object : ThreadLocal<Drawer>() {
         override fun initialValue() = Drawer()
     }
 
-    /** 微信图标：全进程共用一份，取到就不再变，读写都加锁。 */
     private var iconBitmap: Bitmap? = null
     private var iconTried = false
 
     fun draw(canvas: Canvas, rect: RectF, context: Context) {
-        // initialValue 一定会给到，这里的兜底只是为了满足可空类型
         val drawer = drawers.get() ?: Drawer().also { drawers.set(it) }
         drawer.draw(canvas, rect, context)
     }
 
-    /**
-     * 微信图标：优先用通知里带的那个（最准）。
-     *
-     * 还没收到过消息时退回包图标——这需要清单里的 `<queries>` 才查得到，
-     * 再拿不到就画一个绿方块，别让卡片顶上留个空洞。
-     */
     @Synchronized
     private fun wechatIcon(context: Context): Bitmap? {
         NotifyIcons.get(CardNotifyService.WECHAT)?.let { return it }
@@ -96,18 +56,12 @@ object CardPainter {
         return iconBitmap
     }
 
-    /** 卡片被移除或换了功能之后，图标缓存还得留着（微信图标不会变），这里只提供个显式清理入口。 */
     @Synchronized
     fun resetCache() {
         iconBitmap = null
         iconTried = false
     }
 
-    /**
-     * 一条线程的绘制资源 + 本帧快照。
-     *
-     * 除 [draw] 之外没有任何对外入口，也不持有别的线程的东西。
-     */
     private class Drawer {
 
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -126,11 +80,9 @@ object CardPainter {
         private val srcRect = Rect()
         private val dstRect = RectF()
 
-        /** 权限状态缓存：这是每分钟都在画的循环，别每帧去问一次系统。 */
         private var accessCheckedAt = 0L
         private var accessGranted = false
 
-        /** 本帧快照：卡片、焦点、方向、进度、游标全部来自同一次 [CardHub.frame]。 */
         private var frame: CardHub.Frame = CardHub.Frame()
         private var msgs: List<MessageStore.Msg> = emptyList()
 
@@ -148,10 +100,8 @@ object CardPainter {
             val dir = f.dir
             val animating = t < 1f && dir != 0
 
-            // 1. 后面的堆叠，永远在各层的最后面
             drawStacks(canvas, rect, card)
 
-            // 2. 内容层：动画中会同时画「出去的那张」和「进来的那张」
             val messageSlide = animating &&
                 card == CardId.MESSAGE &&
                 f.axis == CardHub.Axis.HORIZONTAL
@@ -165,16 +115,6 @@ object CardPainter {
         private fun messageFor(isMessage: Boolean): MessageStore.Msg? =
             if (isMessage) msgs.getOrNull(frame.cursor) else null
 
-        /**
-         * 换卡片的上下动画。
-         *
-         * 两件事要分开看：
-         * - **是哪些卡**：`focus` 在操作那一刻就已经指向**新卡片**了，所以「出去的那张」是
-         *   `focus - dir`，不是 `focus` —— 弄反的话动画照放，但放完还停在原来那张，
-         *   看起来就是"按了没反应"；
-         * - **往哪边滑**：这里取 `-dir`。用户按下来的手感是「音量 + 时新卡从下方顶上来」，
-         *   与 `dir` 的正负正好相反，所以视觉方向单独翻一下，翻到的卡片不变。
-         */
         private fun drawCardSlide(canvas: Canvas, rect: RectF, focus: Int, dir: Int, t: Float, context: Context) {
             val cards = frame.cards
             val size = cards.size
@@ -193,11 +133,6 @@ object CardPainter {
             canvas.restore()
         }
 
-        /**
-         * 翻消息的横移动画：刚才那条往一边褪出去，要翻到的那条从另一边进来。
-         *
-         * 到下一条的游标已经更新过了，所以「刚才那条」是 `cursor - dir`。
-         */
         private fun drawMessageSlide(canvas: Canvas, rect: RectF, context: Context, t: Float, dir: Int) {
             val cursor = frame.cursor
             val e = easeOut(t)
@@ -215,19 +150,11 @@ object CardPainter {
             canvas.restore()
         }
 
-        /** 缓出：起步快、收尾慢，20 fps 下也不会显得"一顿一顿"。 */
         private fun easeOut(t: Float): Float {
             val inv = 1f - t.coerceIn(0f, 1f)
             return 1f - inv * inv * inv
         }
 
-        // ------------------------------------------------------------------ 堆叠
-
-        /**
-         * 影子卡：只画一层底 + 边，尺寸和当前卡一样，往右下（或往左）错开一点点。
-         *
-         * 错开的量很小——用户要的是「看得出有层次」，不是「占掉半块屏」。
-         */
         private fun drawStacks(canvas: Canvas, rect: RectF, card: CardId) {
             val stepX = (rect.width() * 0.018f).coerceIn(2f, 6f)
             val stepY = (rect.height() * 0.010f).coerceIn(2f, 4f)
@@ -237,19 +164,16 @@ object CardPainter {
             if (card == CardId.MESSAGE) {
                 val total = msgs.size
                 val cursor = frame.cursor
-                // 右边 = 还没翻到的更早消息；左边 = 已经翻过去的
                 val right = (total - 1 - cursor).coerceIn(0, 3)
                 val left = cursor.coerceIn(0, 3)
                 for (i in right downTo 1) ghosts.add(i * stepX to i * stepY * 1.8f)
                 for (i in left downTo 1) ghosts.add(-i * stepX to i * stepY * 1.8f)
             }
 
-            // 其他功能卡：右下角堆一层
             val others = (frame.cards.size - 1).coerceIn(0, 2)
             for (i in others downTo 1) ghosts.add(i * stepX * 1.5f to i * stepY * 2.2f)
 
             ghosts.forEachIndexed { index, (dx, dy) ->
-                // 越靠后的越淡，形成纵深
                 val alpha = (0.55f - index * 0.08f).coerceAtLeast(0.18f)
                 canvas.save()
                 canvas.translate(dx, dy)
@@ -258,12 +182,6 @@ object CardPainter {
             }
         }
 
-        /**
-         * 影子卡的底板。
-         *
-         * 只有一层比当前卡稍亮的填充 + 极细的边，不加任何内容——看上去才像"后面还压着一叠"，
-         * 而不是"卡片重影了"。
-         */
         private fun drawPlate(canvas: Canvas, rect: RectF, alpha: Float) {
             val radius = rect.height() * 0.06f
             fillPaint.color = 0xFF1E2422.toInt()
@@ -273,8 +191,6 @@ object CardPainter {
             strokePaint.alpha = (alpha * 150).toInt()
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
         }
-
-        // ------------------------------------------------------------------ 单张卡片
 
         private fun drawCard(
             canvas: Canvas,
@@ -294,7 +210,6 @@ object CardPainter {
             canvas.restore()
         }
 
-        /** 卡片底板：圆角填充 + 一圈极细的边。动画时它固定不动，只有内容在它里面滑。 */
         private fun drawCardPlate(canvas: Canvas, rect: RectF, alpha: Float) {
             fillPaint.color = CARD_FILL
             fillPaint.alpha = (255 * alpha).toInt()
@@ -305,7 +220,6 @@ object CardPainter {
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
         }
 
-        /** 卡片内容：裁在底板范围内画，位移和透明度由调用方给（切换动画用）。 */
         private fun drawContent(
             canvas: Canvas,
             rect: RectF,
@@ -325,8 +239,6 @@ object CardPainter {
             }
             canvas.restore()
         }
-
-        // ------------------------------------------------------------------ 音乐卡
 
         private fun drawMusic(canvas: Canvas, rect: RectF, alpha: Float, context: Context) {
             val w = rect.width()
@@ -377,7 +289,6 @@ object CardPainter {
                 else -> "在详细配置里授权"
             }
 
-            // 文字和封面同一套对齐：整块居中，副标题短的时候也不会左边挤一撮、右边空一片
             val titleY = (coverTop + coverSide + h * 0.115f).coerceAtLeast(rect.top + h * 0.655f)
             drawEllipsized(canvas, title, rect.centerX(), titleY, w - 2 * pad, h * 0.085f,
                 TEXT_PRIMARY, alpha, medium = true, align = Paint.Align.CENTER)
@@ -386,7 +297,6 @@ object CardPainter {
             drawEllipsized(canvas, artist, rect.centerX(), artistY, w - 2 * pad, h * 0.068f,
                 TEXT_SECONDARY, alpha, medium = false, align = Paint.Align.CENTER)
 
-            // 时间：进度 / 总长，放最底下一行
             if (np != null) {
                 val pos = extrapolatedPosition(np)
                 val timeText = if (np.durationMs > 0) {
@@ -402,7 +312,6 @@ object CardPainter {
                 canvas.drawText(timeText, rect.centerX(), rect.bottom - pad * 0.9f, textPaint)
                 textPaint.textAlign = Paint.Align.LEFT
 
-                // 贴着卡片底边的一条细进度线，扫一眼就知道放到哪了
                 if (np.durationMs > 0) {
                     val frac = (pos.toFloat() / np.durationMs).coerceIn(0f, 1f)
                     val barTop = rect.bottom - h * 0.018f
@@ -430,7 +339,6 @@ object CardPainter {
             }
         }
 
-        /** 授权状态每 3 秒问一次系统就够，切到设置页授完权回来最多差三秒。 */
         private fun hasAccess(context: Context): Boolean {
             val now = SystemClock.elapsedRealtime()
             if (now - accessCheckedAt > 3_000L) {
@@ -440,7 +348,6 @@ object CardPainter {
             return accessGranted
         }
 
-        /** 快照是每秒更新一次的，帧间按时间外推，秒数才不会「一秒一跳」。 */
         private fun extrapolatedPosition(np: MediaRemoteCenter.NowPlaying): Long {
             if (!np.isPlaying || np.durationMs <= 0L) return np.positionMs
             val extra = SystemClock.elapsedRealtime() - np.stampAt
@@ -451,8 +358,6 @@ object CardPainter {
             val total = (ms / 1000L).coerceAtLeast(0L)
             return "%d:%02d".format(total / 60, total % 60)
         }
-
-        // ------------------------------------------------------------------ 消息卡
 
         private fun drawMessage(canvas: Canvas, rect: RectF, msg: MessageStore.Msg?, alpha: Float, context: Context) {
             val w = rect.width()
@@ -475,7 +380,6 @@ object CardPainter {
             val iconTop = rect.top + pad * 0.95f
             drawWechatIcon(canvas, RectF(iconLeft, iconTop, iconLeft + iconSide, iconTop + iconSide), alpha, context)
 
-            // 发件人 + 时间（时间右对齐，不挤占发件人）
             val senderLeft = iconLeft + iconSide + pad * 0.5f
             val senderY = iconTop + iconSide * 0.66f
             val cal = java.util.Calendar.getInstance().apply { timeInMillis = msg.at }
@@ -497,7 +401,6 @@ object CardPainter {
                 h * 0.075f, TEXT_PRIMARY, alpha, medium = true,
             )
 
-            // 正文：最多 4 行，最后一行打点
             val bodyTop = iconTop + iconSide + h * 0.075f
             val lineHeight = h * 0.092f
             val maxLines = (((rect.bottom - pad * 0.9f - bodyTop) / lineHeight).toInt()).coerceIn(1, 5)
@@ -511,7 +414,6 @@ object CardPainter {
                 canvas.drawText(line, rect.left + pad, bodyTop + lineHeight * (index + 1), textPaint)
             }
 
-            // 底部一行：现在翻到第几条。居中显示，短正文时正好把下半截填上，不至于空一大片
             val total = msgs.size
             if (total > 1) {
                 val cursor = frame.cursor.coerceIn(0, total - 1)
@@ -529,7 +431,6 @@ object CardPainter {
             }
         }
 
-        /** 微信图标：直接取系统里那个 App 的图标，比自己画一个像得多；取不到就画个绿圆角块。 */
         private fun drawWechatIcon(canvas: Canvas, dst: RectF, alpha: Float, context: Context) {
             val icon = wechatIcon(context)
             if (icon != null) {
@@ -547,7 +448,6 @@ object CardPainter {
             canvas.drawRoundRect(dst, dst.width() * 0.28f, dst.width() * 0.28f, fillPaint)
         }
 
-        /** 等比铺满目标框（相当于 centerCrop）。 */
         private fun cropCenter(src: Bitmap, dst: RectF) {
             val srcRatio = src.width.toFloat() / src.height
             val dstRatio = dst.width() / dst.height()
@@ -562,8 +462,6 @@ object CardPainter {
             }
             dstRect.set(dst)
         }
-
-        // ------------------------------------------------------------------ 文字工具
 
         private fun drawEllipsized(
             canvas: Canvas,
@@ -599,7 +497,6 @@ object CardPainter {
             return text.substring(0, end) + suffix
         }
 
-        /** 按像素宽度折行，`maxLines` 行放不下时最后一行加省略号。 */
         private fun wrap(text: String, paint: Paint, maxWidth: Float, maxLines: Int): List<String> {
             val out = ArrayList<String>(maxLines)
             for (paragraph in text.split('\n')) {
@@ -622,7 +519,6 @@ object CardPainter {
             if (out.size > maxLines) {
                 out.subList(maxLines, out.size).clear()
             }
-            // 超长：把最后一行截断补省略号
             val joined = out.joinToString("")
             if (joined.length < text.replace("\n", "").length && out.isNotEmpty()) {
                 out[out.size - 1] = ellipsize(out[out.size - 1] + "…", paint, maxWidth)
