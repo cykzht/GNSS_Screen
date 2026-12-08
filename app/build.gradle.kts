@@ -12,8 +12,8 @@ android {
         applicationId = "top.g2022cyk.gnssscreen"
         minSdk = 31
         targetSdk = 37
-        versionCode = 37
-        versionName = "1.35"
+        versionCode = 38
+        versionName = "1.36"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

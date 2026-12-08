@@ -102,6 +102,7 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var pendingScan = false
     private var requestedOnce = false
+    private var castAfterPermission = false
 
     private val uiTicker = object : Runnable {
         override fun run() {
@@ -127,6 +128,10 @@ class MainActivity : AppCompatActivity() {
         pendingScan = false
         if (scanning) {
             if (result.values.all { it }) scanP2p() else setP2pState(getString(R.string.cast_p2p_perm))
+        }
+        if (castAfterPermission) {
+            castAfterPermission = false
+            if (result[Manifest.permission.ACCESS_LOCAL_NETWORK] == true) startCast(silent = false)
         }
     }
 
@@ -281,6 +286,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startCast(silent: Boolean) {
+        if (!ensureLocalNetworkAccess()) return
         var host = Prefs.castHost().trim()
         if (host.isBlank()) host = Net.wifiGateway(this) ?: ""
         if (host.isBlank()) {
@@ -295,6 +301,22 @@ class MainActivity : AppCompatActivity() {
         ensurePowerExemption()
         CastService.start(this)
     }
+
+    private fun ensureLocalNetworkAccess(): Boolean {
+        if (!systemHasLocalNetworkPerm()) return true
+        val granted = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_LOCAL_NETWORK
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) return true
+        castAfterPermission = true
+        permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK))
+        return false
+    }
+
+    @Suppress("DEPRECATION")
+    private fun systemHasLocalNetworkPerm(): Boolean = runCatching {
+        packageManager.getPermissionInfo(Manifest.permission.ACCESS_LOCAL_NETWORK, 0)
+    }.isSuccess
 
     private fun maybeAutoCast() {
         if (!Prefs.castAuto() || CastEngine.isRunning) return
